@@ -1,0 +1,30 @@
+# Normalise line endings: LF in the repository, regardless of OS.
+# Prevents "every line changed" diffs between Windows and macOS.
+* text=auto eol=lf
+
+# Windows scripts need CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# Binary files: never touch line endings, no text diff
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.icns binary
+*.webp binary
+*.wav  binary
+*.mp3  binary
+*.ogg  binary
+*.woff binary
+*.woff2 binary
+*.ttf  binary
+*.pdf  binary
+*.zip  binary
+
+# Lock files: treat as generated (collapsed in GitHub diffs)
+package-lock.json linguist-generated=true
+pnpm-lock.yaml    linguist-generated=true
+Cargo.lock        linguist-generated=true

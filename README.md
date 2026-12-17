@@ -1,0 +1,64 @@
+# Shiftline
+
+> A local-only, PSA-agnostic shift notepad for MSP engineers.
+
+## Problem
+
+During a shift an MSP engineer juggles many tickets across many customer companies. The PSA (Autotask, ConnectWise, etc.) is the system of record, but it is a poor *personal working list*:
+
+- There is no quick, at-a-glance view of "which of my tickets have I already looked at this shift, and which ones need me to do something".
+- Generic to-do apps (e.g. Microsoft To Do) don't group by customer, and their "today" logic resets at midnight — which breaks for a shift that runs until 24:00 and is reviewed at the very end.
+
+## Solution in one sentence
+
+A Microsoft To Do–style desktop app where each item is **one line of plain text (ticket number + header)** pasted from any PSA, grouped by **customer**, with a **colour status**, a **"checked this shift"** marker, and a **next-action** note — stored **only on the local machine**.
+
+## Goals
+
+1. See all my open tickets, grouped by customer, in one screen.
+2. Know instantly which tickets I have / haven't checked **this shift** — independent of the calendar day.
+3. Know instantly which tickets need **action from me**, and what that action is.
+4. Get tickets in by **copy-paste** from any ticketing system, with no integration.
+5. Close tickets by hand with a satisfying completion sound.
+6. Keep all data **local only**. This is a hard requirement.
+
+## Non-goals
+
+- No integration with any PSA (API, scraping, email parsing).
+- No cloud storage, sync, accounts, telemetry or online services of any kind.
+- No ticket history or audit log; the app keeps **current state only**.
+- No multi-user or team features.
+- No sub-levels under customers (sites, projects). The structure is **Customer → Tickets** only.
+
+## Target platforms
+
+| Order | Platform | Status |
+|---|---|---|
+| 0 | HTML proof of concept (runs locally in Edge/Chrome) | Planned |
+| 1 | Windows 11 desktop | Planned (first real target) |
+| 2 | macOS | Later |
+| 3 | Android | Later; data-transfer approach still open |
+
+## Documents
+
+| File | Contents |
+|---|---|
+| [REQUIREMENTS.md](docs/REQUIREMENTS.md) | Functional and non-functional requirements with IDs, priorities and acceptance criteria |
+| [DATA-MODEL.md](docs/DATA-MODEL.md) | Entities, fields, shift logic, storage file and JSON format |
+| [PASTE-PARSING.md](docs/PASTE-PARSING.md) | How a pasted line becomes a ticket, plus the test cases |
+| [UI-SPEC.md](docs/UI-SPEC.md) | Layout, interactions, colours, keyboard shortcuts, sound, handover text |
+| [ROADMAP.md](docs/ROADMAP.md) | Phases, technology choice, risks and open questions |
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| **PSA** | Professional Services Automation: the ticketing system (Autotask, ConnectWise, HaloPSA, …) |
+| **Ticket line** | One line of plain text containing a ticket number and a header (title) |
+| **Customer** | A customer company; the only grouping level |
+| **Unassigned** | Built-in group for tickets not yet given a customer |
+| **Status** | What the ticket needs: Action required / Waiting / Scheduled / Monitoring |
+| **Checked (this shift)** | I looked at this ticket during the current shift |
+| **Shift** | My working period. It starts when I start it and lasts until I start the next one, never at midnight |
+| **Next action** | Free text describing what needs to be done on the ticket |
+| **Complete** | I closed the ticket in the app (by hand) |

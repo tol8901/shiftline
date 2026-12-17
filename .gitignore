@@ -1,0 +1,137 @@
+# =====================================================================
+# Shiftline .gitignore
+# Stack: HTML POC → Tauri 2 (Rust + web front end) for Windows, macOS, Android
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# 1. REAL DATA: never commit (local-only requirement)
+#    Exports and backups contain customer names and ticket details.
+#    Test fixtures must use fictional data (Contoso, Fabrikam, ...).
+# ---------------------------------------------------------------------
+shiftline-export-*.json
+shiftline-backup-*.json
+data.json
+data.json.tmp
+*.shiftline.json
+/local-data/
+/private/
+# Sample pastes copied from a real PSA
+/samples-real/
+
+# ---------------------------------------------------------------------
+# 2. Secrets and signing material
+# ---------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+*.keystore
+*.jks
+*.cer
+*.mobileprovision
+# Tauri updater signing keys (if ever used)
+*.key.pub
+src-tauri/*.key
+
+# ---------------------------------------------------------------------
+# 3. Node / front end
+# ---------------------------------------------------------------------
+node_modules/
+dist/
+dist-ssr/
+build/
+.vite/
+.svelte-kit/
+.turbo/
+.cache/
+coverage/
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+*.log
+# Keep lock files (package-lock.json / pnpm-lock.yaml): they are committed on purpose.
+
+# ---------------------------------------------------------------------
+# 4. Rust / Tauri 2
+#    Cargo.lock IS committed (this is an application, not a library).
+# ---------------------------------------------------------------------
+target/
+src-tauri/target/
+src-tauri/gen/schemas/
+**/*.rs.bk
+*.pdb
+
+# Tauri Android / iOS generated build output
+# (src-tauri/gen/android itself is committed; Tauri adds its own .gitignore inside)
+.gradle/
+local.properties
+.externalNativeBuild/
+.cxx/
+captures/
+*.apk
+*.aab
+*.ipa
+xcuserdata/
+DerivedData/
+
+# Built installers
+*.msi
+*.exe
+*.dmg
+*.app/
+*.AppImage
+*.deb
+*.rpm
+
+# ---------------------------------------------------------------------
+# 5. Operating systems
+# ---------------------------------------------------------------------
+# Windows
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.lnk
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+# Linux
+*~
+.directory
+
+# ---------------------------------------------------------------------
+# 6. Editors and IDEs
+#    Shared VS Code settings and recommended extensions are kept.
+# ---------------------------------------------------------------------
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+.idea/
+*.iml
+*.suo
+*.user
+*.swp
+*.swo
+.vs/
+
+# ---------------------------------------------------------------------
+# 7. Misc
+# ---------------------------------------------------------------------
+tmp/
+temp/
+*.tmp
+*.bak
