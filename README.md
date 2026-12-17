@@ -49,7 +49,10 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 | [UI-SPEC.md](docs/UI-SPEC.md) | Layout, interactions, colours, keyboard shortcuts, sound, handover text |
 | [ROADMAP.md](docs/ROADMAP.md) | Phases, technology choice, risks and open questions |
 | [WINDOWS-11-BEST-PRACTICES.md](docs/WINDOWS-11-BEST-PRACTICES.md) | Windows 11 desktop engineering standards, security, NTFS persistence, packaging and QA for Phase 1 |
+| [RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md) | Windows 11 build, testing, NSIS packaging and Authenticode signing runbook |
+| [PHASE-1-HANDOFF.md](docs/PHASE-1-HANDOFF.md) | Cross-machine continuation brief, toolchain settings and verification checklist to finish Phase 1 |
 | [architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) | Implemented prototype architecture, CSP/locality boundaries and Tauri 2 migration map |
+| [architecture/IPC-CONTRACT.md](docs/architecture/IPC-CONTRACT.md) | Typed Rust ↔ WebView2 IPC command and event contract for Phase 1 |
 | [architecture/STATE-AND-STORAGE.md](docs/architecture/STATE-AND-STORAGE.md) | State model, `localStorage` persistence, corruption recovery and shift/follow-up engine |
 | [architecture/UI-AND-INTERACTION.md](docs/architecture/UI-AND-INTERACTION.md) | Fluent theming, rendering, modal stacking, shortcuts, drag-and-drop and Web Audio chime |
 | [architecture/PASTE-PIPELINE.md](docs/architecture/PASTE-PIPELINE.md) | Paste parser regexes, 3-stage precedence, staging reconciliation and commit rules |

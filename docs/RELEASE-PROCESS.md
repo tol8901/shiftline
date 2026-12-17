@@ -1,0 +1,74 @@
+# Windows 11 build, signing, and release process
+
+This guide explains how to build, test, package, and optionally Authenticode-sign the Phase 1 Windows 11 desktop application (`src/` + `src-tauri/`).
+
+## Prerequisites (Windows 11)
+
+Because the frontend uses native ES modules (`frontendDist: "../src"`) with zero bundler, **Node.js is not required** to compile Shiftline. You only need:
+
+1. **Rust toolchain (`rustup` + `cargo` + `rustc` >= 1.77):**
+   ```powershell
+   winget install --id Rustlang.Rustup -e
+   ```
+2. **Visual Studio C++ Build Tools** (Desktop development with C++ workload, Windows 10/11 SDK, MSVC x64 linker):
+   ```powershell
+   winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+   ```
+3. **Tauri 2 CLI** (optional; only needed to generate the NSIS installer bundle — `cargo build --release` already compiles the standalone portable `shiftline.exe`):
+   ```powershell
+   cargo install tauri-cli --version "^2" --locked
+   ```
+4. **Microsoft Edge WebView2 Runtime:** Pre-installed on Windows 11.
+
+## Running automated tests
+
+Run the Rust unit & integration test suite (atomic writes, corruption preservation, backup retention, cloud-sync path guard):
+
+```powershell
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+## Building the portable executable
+
+```powershell
+cargo build --release --manifest-path src-tauri/Cargo.toml
+```
+
+Output:
+- `src-tauri/target/release/shiftline.exe` — Standalone portable Windows 11 executable (strictly local-only, stores data in `%LOCALAPPDATA%\Shiftline\`).
+
+## Building the per-user NSIS installer (no admin required)
+
+```powershell
+cargo tauri build
+```
+
+Output:
+- `src-tauri/target/release/shiftline.exe`
+- `src-tauri/target/release/bundle/nsis/Shiftline_0.1.0_x64-setup.exe` (installs per-user into `%LOCALAPPDATA%\Programs\Shiftline\`, zero UAC prompt, `webviewInstallMode: skip`).
+
+## Code signing (optional, recommended for enterprise IT)
+
+Sign both the main executable and the NSIS installer with SHA-256 Authenticode and an RFC 3161 timestamp:
+
+```powershell
+signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a src-tauri\target\release\shiftline.exe
+signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a src-tauri\target\release\bundle\nsis\Shiftline_0.1.0_x64-setup.exe
+signtool verify /pa /v src-tauri\target\release\shiftline.exe
+```
+
+Generate checksums for manual distribution:
+
+```powershell
+Get-FileHash src-tauri\target\release\shiftline.exe, src-tauri\target\release\bundle\nsis\Shiftline_0.1.0_x64-setup.exe -Algorithm SHA256
+```
+
+## Troubleshooting
+
+### `os error 4551: An Application Control policy has blocked this file`
+
+Windows 11 **Smart App Control** or enterprise **WDAC / AppLocker** can block freshly compiled unsigned Rust build scripts (`src-tauri\target\debug\build\…\build_script_build.exe`). Build on a machine where Smart App Control is disabled or covered by an approved WDAC developer/Dev Drive policy (or on a CI `windows-latest` runner), and Authenticode-sign release binaries before running them on locked-down machines.
+
+## Pre-release verification
+
+Follow the full Windows 11 QA checklist in [WINDOWS-11-BEST-PRACTICES.md](WINDOWS-11-BEST-PRACTICES.md#windows-11-release-qa-checklist), including the Process Monitor zero-network check.

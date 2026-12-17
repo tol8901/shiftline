@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shiftline</title>
+  <link rel="stylesheet" href="./styles/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== LEFT SIDEBAR ==================== -->
+    <aside class="sidebar" aria-label="Navigation">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>Shiftline</span>
+        <span id="brand-mode-tag" class="brand-tag" title="Local-only storage on this device">Local</span>
+      </div>
+
+      <div class="sidebar-search">
+        <div class="search-input-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            id="search-input"
+            class="search-input"
+            type="text"
+            placeholder="Search tickets… (/)"
+            autocomplete="off"
+            aria-label="Search tickets"
+          >
+          <button id="search-clear" class="search-clear" type="button" title="Clear search (Esc)" aria-label="Clear search">✕</button>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <ul id="smart-views-list" class="nav-list" role="listbox" aria-label="Smart views"></ul>
+
+        <div class="sidebar-divider"></div>
+
+        <div class="sidebar-section-header">
+          <span>Customers</span>
+        </div>
+        <ul id="customers-list" class="nav-list" role="listbox" aria-label="Customers"></ul>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="btn-new-customer" class="sidebar-footer-btn primary-text" type="button">
+          <span class="nav-icon" aria-hidden="true">＋</span>
+          <span>New customer</span>
+        </button>
+        <button id="btn-settings" class="sidebar-footer-btn" type="button">
+          <span class="nav-icon" aria-hidden="true">⚙</span>
+          <span>Settings</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN PANE ==================== -->
+    <main class="main-pane">
+      <!-- Top Bar -->
+      <header class="top-bar">
+        <div class="shift-meta">
+          <span id="shift-started-label" class="shift-started-label">Shift started —</span>
+        </div>
+        <div class="shift-progress-wrap">
+          <div class="progress-track" aria-hidden="true">
+            <div id="shift-progress-fill" class="progress-fill" style="width: 0%;"></div>
+          </div>
+          <span id="shift-progress-text" class="shift-progress-text">Checked 0 of 0</span>
+        </div>
+        <div class="top-bar-actions">
+          <button id="btn-start-shift" class="btn btn-sm" type="button" title="Start a new shift (creates a local backup and resets checked markers)">Start shift</button>
+        </div>
+      </header>
+
+      <!-- New-Shift Prompt Banner (FR-SH3) -->
+      <div id="shift-banner" class="shift-banner" role="region" aria-label="New shift prompt">
+        <span>Your current shift started on an earlier day. <strong>Start a new shift?</strong></span>
+        <div class="shift-banner-actions">
+          <button id="btn-banner-start" class="btn btn-sm btn-primary" type="button">Start shift</button>
+          <button id="btn-banner-dismiss" class="btn btn-sm" type="button">Not now</button>
+        </div>
+      </div>
+
+      <!-- View Header -->
+      <div class="view-header">
+        <div class="view-title-wrap">
+          <h1 id="view-title" class="view-title">All open</h1>
+          <span id="view-subtitle" class="view-subtitle"></span>
+        </div>
+        <div id="view-actions" class="view-actions"></div>
+      </div>
+
+      <!-- Quick-Add Box (FR-P8) -->
+      <div id="quick-add-wrap" class="quick-add-wrap">
+        <div class="quick-add-box">
+          <span class="quick-add-plus" aria-hidden="true">+</span>
+          <input
+            id="quick-add-input"
+            class="quick-add-input"
+            type="text"
+            placeholder="Add a ticket line… (e.g. T20261215.0042 - Printer offline)"
+            autocomplete="off"
+            aria-label="Add a ticket line"
+          >
+          <span class="quick-add-hint">Enter to add · Ctrl+V anywhere to paste</span>
+        </div>
+      </div>
+
+      <!-- Ticket List -->
+      <div id="ticket-list-container" class="ticket-list-container" tabindex="-1"></div>
+    </main>
+
+    <!-- ==================== DETAIL PANE ==================== -->
+    <aside id="detail-pane" class="detail-pane" aria-label="Ticket details"></aside>
+  </div>
+
+  <!-- ==================== PASTE PREVIEW MODAL ==================== -->
+  <div id="modal-paste" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-paste-title">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="modal-paste-title" class="modal-title">Paste tickets</h2>
+        <button class="mini-icon-btn" data-close-modal="modal-paste" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="paste-toolbar">
+          <label for="paste-customer-select">Add new tickets to:</label>
+          <select id="paste-customer-select" class="field-select"></select>
+          <button id="btn-toggle-raw-paste" class="btn btn-sm" type="button" style="margin-left:auto;">Edit pasted text</button>
+        </div>
+
+        <div id="paste-raw-wrap" style="display:none;">
+          <textarea
+            id="paste-raw-input"
+            class="paste-raw-input"
+            placeholder="Paste one or more ticket lines here (Ctrl+V)…"
+          ></textarea>
+        </div>
+
+        <div id="paste-table-wrap" class="paste-table-wrap">
+          <table class="paste-table">
+            <thead>
+              <tr>
+                <th style="width: 30px;"></th>
+                <th style="width: 112px;">Result</th>
+                <th style="width: 150px;">Number</th>
+                <th>Header</th>
+                <th style="width: 155px;">Customer</th>
+              </tr>
+            </thead>
+            <tbody id="paste-preview-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span id="paste-summary" style="font-size: 12.5px; color: var(--text-secondary);"></span>
+        <div class="modal-footer-right">
+          <button class="btn" data-close-modal="modal-paste" type="button">Cancel</button>
+          <button id="btn-paste-import" class="btn btn-primary" type="button">Import (0)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HANDOVER MODAL ==================== -->
+  <div id="modal-handover" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-handover-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-handover-title" class="modal-title">Shift handover</h2>
+        <button class="mini-icon-btn" data-close-modal="modal-handover" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="handover-options">
+          <label><input id="handover-inc-monitoring" type="checkbox"> Include Monitoring tickets</label>
+          <label><input id="handover-inc-notes" type="checkbox"> Include Notes</label>
+        </div>
+        <textarea id="handover-text" class="handover-textarea" aria-label="Shift handover summary"></textarea>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size: 12px; color: var(--text-muted);">Editable plain text — ready for Teams, email or PSA</span>
+        <div class="modal-footer-right">
+          <button class="btn" data-close-modal="modal-handover" type="button">Close</button>
+          <button id="btn-handover-copy" class="btn btn-primary" type="button">Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+    <div class="modal modal-settings-wide">
+      <div class="modal-header">
+        <h2 id="modal-settings-title" class="modal-title">Settings</h2>
+        <button class="mini-icon-btn" data-close-modal="modal-settings" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Shift & Theme -->
+        <div class="settings-section">
+          <div class="settings-section-title">Shift &amp; Appearance</div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <span class="settings-row-label">Usual shift start time</span>
+              <span class="settings-row-desc">Prompts to start a new shift on a new day at or after this time</span>
+            </div>
+            <input id="setting-shift-start" class="field-control" type="time" style="width: 116px;">
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <span class="settings-row-label">Theme</span>
+              <span class="settings-row-desc">Follows Windows light/dark theme by default</span>
+            </div>
+            <select id="setting-theme" class="field-select" style="width: 130px;">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <span class="settings-row-label">Completion sound</span>
+              <span class="settings-row-desc">Short original rising chime when completing a ticket</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button id="btn-preview-sound" class="btn btn-sm" type="button">▶ Preview</button>
+              <input id="setting-sound" type="checkbox" aria-label="Enable completion sound">
+            </div>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <span class="settings-row-label">Auto-remove completed tickets</span>
+              <span class="settings-row-desc">Delete completed tickets older than N days (leave blank to disable)</span>
+            </div>
+            <input id="setting-auto-remove-days" class="field-control" type="number" min="1" max="3650" placeholder="Off" style="width: 96px;">
+          </div>
+        </div>
+
+        <!-- Custom Parse Patterns -->
+        <div class="settings-section">
+          <div class="settings-section-title">Custom parse patterns</div>
+          <span class="settings-row-desc">Regex with named group <code>(?&lt;number&gt;…)</code> and optional <code>(?&lt;header&gt;…)</code>. Applied before built-in rules.</span>
+          <div id="pattern-list" class="pattern-list"></div>
+          <div style="display:flex; gap:6px;">
+            <input id="pattern-new-input" class="field-control" type="text" placeholder="^(?<number>[A-Z]{2,5}-\d+)\s*[:\-–]\s*(?<header>.*)$" style="font-family:var(--font-mono); font-size:12px;">
+            <button id="btn-add-pattern" class="btn btn-sm" type="button">Add</button>
+          </div>
+          <span id="pattern-error" style="font-size:12px; color:var(--status-action); display:none;"></span>
+
+          <div class="field-group" style="margin-top:4px;">
+            <label class="field-label" for="pattern-test-input">Test a line</label>
+            <input id="pattern-test-input" class="field-control" type="text" placeholder="Type or paste a sample ticket line to test parsing…">
+            <div id="pattern-test-result" class="pattern-test-result" style="display:none;"></div>
+          </div>
+        </div>
+
+        <!-- Local Storage & Backups (FR-M1..FR-M4, NFR-L4) -->
+        <div class="settings-section">
+          <div class="settings-section-title">Local data &amp; backups</div>
+          <span class="settings-row-desc">
+            All data stays strictly on this machine. Zero network connections are ever made.
+          </span>
+
+          <div id="desktop-storage-section" class="storage-box" style="display:none;">
+            <div class="field-group">
+              <span class="field-label">Data file location</span>
+              <div class="path-row">
+                <input id="setting-data-path" class="field-control path-readonly" type="text" readonly aria-label="Data file path">
+                <button id="btn-open-data-folder" class="btn btn-sm" type="button">Open folder</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Automatic backup folder (last 10 kept per shift start)</span>
+              <div class="path-row">
+                <input id="setting-backup-path" class="field-control path-readonly" type="text" readonly aria-label="Backup folder path">
+                <button id="btn-choose-backup-folder" class="btn btn-sm" type="button">Change…</button>
+                <button id="btn-open-backup-folder" class="btn btn-sm" type="button">Open</button>
+                <button id="btn-reset-backup-folder" class="btn btn-sm" type="button" title="Reset to default local app data backups folder">Reset</button>
+              </div>
+              <div id="backup-cloud-warning" class="cloud-warning" style="display:none;"></div>
+            </div>
+
+            <div class="field-group">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <span class="field-label">Recent local backups</span>
+                <button id="btn-backup-now" class="btn btn-sm" type="button">Backup now</button>
+              </div>
+              <div id="backup-list" class="backup-list"></div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+            <button id="btn-export-json" class="btn btn-sm" type="button">Export JSON…</button>
+            <button id="btn-import-json" class="btn btn-sm" type="button">Import JSON…</button>
+            <button id="btn-load-sample" class="btn btn-sm" type="button" style="margin-left:auto;">Load demo data</button>
+            <input id="file-import-json" type="file" accept=".json,application/json" style="display:none;">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span id="settings-version-label" style="font-size:12px; color:var(--text-muted);">Shiftline v0.1.0 · Schema v1</span>
+        <div class="modal-footer-right">
+          <button class="btn btn-primary" data-close-modal="modal-settings" type="button">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GENERIC DIALOG (CONFIRM / PROMPT / DELETE CUSTOMER / RECOVERY) ==================== -->
+  <div id="modal-dialog" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-dialog-title">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="modal-dialog-title" class="modal-title">Confirm</h2>
+        <button class="mini-icon-btn" data-close-modal="modal-dialog" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-dialog-body" class="modal-body"></div>
+      <div id="modal-dialog-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
