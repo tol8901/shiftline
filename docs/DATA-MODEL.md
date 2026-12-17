@@ -99,7 +99,9 @@ Example with usual start 16:00:
 | `completionSound` | boolean | `true` |
 | `customParsePatterns` | string[] (regex) | `[]` |
 | `autoRemoveCompletedDays` | number \| null | `null` (off) |
-| `backupFolder` | path | `%LOCALAPPDATA%\Shiftline\backups` |
+| `theme` | `'system' \| 'light' \| 'dark'` | `'system'` |
+| `unassignedCollapsed` | boolean | `false` (remembered collapsed state for built-in Unassigned group) |
+| `backupFolder` | path | `%LOCALAPPDATA%\Shiftline\backups` (Windows MVP) |
 
 ## Storage
 
@@ -129,7 +131,9 @@ Browser `localStorage`, key `shiftline`, same JSON structure. Export/Import uses
     "usualShiftStart": "16:00",
     "completionSound": true,
     "customParsePatterns": [],
-    "autoRemoveCompletedDays": null
+    "autoRemoveCompletedDays": null,
+    "theme": "system",
+    "unassignedCollapsed": false
   },
   "customers": [
     { "id": "c-7f3a", "name": "Contoso", "collapsed": false, "sortOrder": 0,

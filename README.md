@@ -34,7 +34,7 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 
 | Order | Platform | Status |
 |---|---|---|
-| 0 | HTML proof of concept (runs locally in Edge/Chrome) | Planned |
+| 0 | HTML proof of concept (runs locally in Edge/Chrome) | Accepted ([poc/index.html](poc/index.html)) |
 | 1 | Windows 11 desktop | Planned (first real target) |
 | 2 | macOS | Later |
 | 3 | Android | Later; data-transfer approach still open |
@@ -48,6 +48,11 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 | [PASTE-PARSING.md](docs/PASTE-PARSING.md) | How a pasted line becomes a ticket, plus the test cases |
 | [UI-SPEC.md](docs/UI-SPEC.md) | Layout, interactions, colours, keyboard shortcuts, sound, handover text |
 | [ROADMAP.md](docs/ROADMAP.md) | Phases, technology choice, risks and open questions |
+| [WINDOWS-11-BEST-PRACTICES.md](docs/WINDOWS-11-BEST-PRACTICES.md) | Windows 11 desktop engineering standards, security, NTFS persistence, packaging and QA for Phase 1 |
+| [architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) | Implemented prototype architecture, CSP/locality boundaries and Tauri 2 migration map |
+| [architecture/STATE-AND-STORAGE.md](docs/architecture/STATE-AND-STORAGE.md) | State model, `localStorage` persistence, corruption recovery and shift/follow-up engine |
+| [architecture/UI-AND-INTERACTION.md](docs/architecture/UI-AND-INTERACTION.md) | Fluent theming, rendering, modal stacking, shortcuts, drag-and-drop and Web Audio chime |
+| [architecture/PASTE-PIPELINE.md](docs/architecture/PASTE-PIPELINE.md) | Paste parser regexes, 3-stage precedence, staging reconciliation and commit rules |
 
 ## Glossary
 

@@ -2,7 +2,7 @@
 
 ## Phases
 
-### Phase 0: Proof of concept (HTML)
+### Phase 0: Proof of concept (HTML) — *Accepted*
 
 **Goal:** test the workflow during real shifts before investing in a desktop app.
 
@@ -22,6 +22,7 @@
 - New-shift banner, follow-up "due" markers, Settings screen, cloud-folder warning.
 - Per-user installer or portable executable; code signing if available.
 - Scope: all **Must** and **Should** requirements.
+- Engineering standards & release checklist: see [WINDOWS-11-BEST-PRACTICES.md](WINDOWS-11-BEST-PRACTICES.md).
 
 ### Phase 2: Polish
 
