@@ -105,19 +105,18 @@ export function isCheckedThisShift(state, ticket) {
   return Date.parse(ticket.checkedAt) >= Date.parse(state.shift.startedAt);
 }
 
-export function isFollowUpDue(ticket) {
+export function isFollowUpDue(ticket, nowMs = Date.now()) {
   if (!ticket.followUpAt || ticket.completedAt) return false;
   const ts = Date.parse(ticket.followUpAt);
-  return !Number.isNaN(ts) && ts <= Date.now();
+  return !Number.isNaN(ts) && ts <= nowMs;
 }
 
-export function shouldShowNewShiftBanner(state, bannerDismissed) {
+export function shouldShowNewShiftBanner(state, bannerDismissed, now = new Date()) {
   if (bannerDismissed) return false;
   if (!state.shift.startedAt) return false;
   const startedDate = new Date(state.shift.startedAt);
   if (Number.isNaN(startedDate.getTime())) return false;
 
-  const now = new Date();
   if (localDateKey(startedDate) >= localDateKey(now)) return false;
 
   const [hh, mm] = (state.settings.usualShiftStart || '16:00').split(':').map(Number);

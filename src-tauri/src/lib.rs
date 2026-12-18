@@ -81,6 +81,21 @@ fn capture_window_geometry(window: &tauri::WebviewWindow, data_dir: &std::path::
     }
 }
 
+fn is_allowed_local_navigation(url: &tauri::Url) -> bool {
+    match url.scheme() {
+        "tauri" => true,
+        "about" => url.as_str() == "about:blank",
+        "http" | "https" => matches!(url.host_str(), Some("tauri.localhost")),
+        _ => false,
+    }
+}
+
+fn navigation_guard_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new("shiftline-nav-guard")
+        .on_navigation(|_webview, url| is_allowed_local_navigation(url))
+        .build()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let data_dir = storage::default_data_dir();
@@ -91,6 +106,7 @@ pub fn run() {
             data_dir: data_dir.clone(),
             allow_close: AtomicBool::new(false),
         })
+        .plugin(navigation_guard_plugin())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
@@ -151,4 +167,25 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running Shiftline");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_allowed_local_navigation;
+    use tauri::Url;
+
+    #[test]
+    fn navigation_guard_allows_only_local_tauri_origins() {
+        assert!(is_allowed_local_navigation(&Url::parse("http://tauri.localhost/").unwrap()));
+        assert!(is_allowed_local_navigation(&Url::parse("http://tauri.localhost/index.html").unwrap()));
+        assert!(is_allowed_local_navigation(&Url::parse("https://tauri.localhost/").unwrap()));
+        assert!(is_allowed_local_navigation(&Url::parse("tauri://localhost/index.html").unwrap()));
+        assert!(is_allowed_local_navigation(&Url::parse("about:blank").unwrap()));
+
+        assert!(!is_allowed_local_navigation(&Url::parse("https://example.com/").unwrap()));
+        assert!(!is_allowed_local_navigation(&Url::parse("http://127.0.0.1:8080/").unwrap()));
+        assert!(!is_allowed_local_navigation(&Url::parse("http://tauri.localhost.evil.com/").unwrap()));
+        assert!(!is_allowed_local_navigation(&Url::parse("file:///C:/Windows/win.ini").unwrap()));
+        assert!(!is_allowed_local_navigation(&Url::parse("javascript:alert(1)").unwrap()));
+    }
 }

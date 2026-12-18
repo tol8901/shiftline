@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shiftline Frontend Test Runner</title>
+  <style>
+    body { font-family: "Segoe UI", system-ui, sans-serif; margin: 24px; background: #1c1c1c; color: #f3f3f3; }
+    h1 { font-size: 20px; margin-bottom: 12px; }
+    .summary { font-weight: 600; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
+    .summary.ok { background: #143d1d; color: #8be28b; }
+    .summary.fail { background: #4a1717; color: #ff99a4; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { padding: 8px 12px; border-bottom: 1px solid #333; font-family: Consolas, monospace; font-size: 13px; }
+    li.pass { color: #8be28b; }
+    li.fail { color: #ff99a4; }
+  </style>
+</head>
+<body>
+  <h1>Shiftline Frontend Unit &amp; Scale Tests</h1>
+  <div id="summary" class="summary">Running…</div>
+  <ul id="results"></ul>
+  <script type="module">
+    import { runFrontendTests } from './frontend-tests.mjs';
+
+    const report = runFrontendTests();
+    const summaryEl = document.getElementById('summary');
+    summaryEl.textContent = `${report.passed} / ${report.total} passed (${report.failed} failed)`;
+    summaryEl.className = `summary ${report.failed === 0 ? 'ok' : 'fail'}`;
+
+    const ul = document.getElementById('results');
+    for (const r of report.results) {
+      const li = document.createElement('li');
+      li.className = r.pass ? 'pass' : 'fail';
+      li.textContent = r.pass
+        ? `PASS  [${r.durationMs} ms]  ${r.name}`
+        : `FAIL  [${r.durationMs} ms]  ${r.name} — ${r.error}`;
+      ul.appendChild(li);
+    }
+    window.__SHIFTLINE_TEST_REPORT__ = report;
+    document.title = report.failed === 0 ? 'PASS - Shiftline Tests' : 'FAIL - Shiftline Tests';
+  </script>
+</body>
+</html>

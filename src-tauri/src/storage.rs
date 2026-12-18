@@ -200,7 +200,7 @@ pub fn load_data_file(data_dir: &Path) -> LoadStateResponse {
         }
     };
 
-    let parsed: Value = match serde_json::from_slice(&raw_bytes) {
+    let parsed: Value = match serde_json::from_slice::<Value>(&raw_bytes) {
         Ok(v) if v.is_object() => v,
         Ok(_) => {
             let renamed = preserve_corrupted_file(&data_path);

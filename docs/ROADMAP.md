@@ -13,7 +13,7 @@
 
 **Exit criteria:** used for at least 5 real shifts; parsing works on real Autotask copies; status/checked model confirmed or adjusted.
 
-### Phase 1: Windows 11 MVP
+### Phase 1: Windows 11 MVP — *Implemented*
 
 **Goal:** an installable, reliable Windows app.
 

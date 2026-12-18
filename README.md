@@ -35,7 +35,7 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 | Order | Platform | Status |
 |---|---|---|
 | 0 | HTML proof of concept (runs locally in Edge/Chrome) | Accepted ([poc/index.html](poc/index.html)) |
-| 1 | Windows 11 desktop | Planned (first real target) |
+| 1 | Windows 11 desktop | Implemented ([src/](src/), [src-tauri/](src-tauri/)) |
 | 2 | macOS | Later |
 | 3 | Android | Later; data-transfer approach still open |
 
@@ -50,7 +50,7 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 | [ROADMAP.md](docs/ROADMAP.md) | Phases, technology choice, risks and open questions |
 | [WINDOWS-11-BEST-PRACTICES.md](docs/WINDOWS-11-BEST-PRACTICES.md) | Windows 11 desktop engineering standards, security, NTFS persistence, packaging and QA for Phase 1 |
 | [RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md) | Windows 11 build, testing, NSIS packaging and Authenticode signing runbook |
-| [PHASE-1-HANDOFF.md](docs/PHASE-1-HANDOFF.md) | Cross-machine continuation brief, toolchain settings and verification checklist to finish Phase 1 |
+| [IT-SECURITY-SHEET.md](docs/IT-SECURITY-SHEET.md) | One-page Security & IT review fact sheet (zero-network, `%LOCALAPPDATA%` footprint, per-user install) |
 | [architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) | Implemented prototype architecture, CSP/locality boundaries and Tauri 2 migration map |
 | [architecture/IPC-CONTRACT.md](docs/architecture/IPC-CONTRACT.md) | Typed Rust ↔ WebView2 IPC command and event contract for Phase 1 |
 | [architecture/STATE-AND-STORAGE.md](docs/architecture/STATE-AND-STORAGE.md) | State model, `localStorage` persistence, corruption recovery and shift/follow-up engine |

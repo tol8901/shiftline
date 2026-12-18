@@ -134,28 +134,32 @@ pub async fn choose_backup_folder(
     app: AppHandle,
     current_folder: Option<String>,
 ) -> Result<ChooseFolderResponse, String> {
-    let mut builder = app.dialog().file().set_title("Choose backup folder");
-    if let Some(curr) = current_folder {
-        let p = PathBuf::from(curr);
-        if p.exists() {
-            builder = builder.set_directory(p);
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut builder = app.dialog().file().set_title("Choose backup folder");
+        if let Some(curr) = current_folder {
+            let p = PathBuf::from(curr);
+            if p.exists() {
+                builder = builder.set_directory(p);
+            }
         }
-    }
 
-    let picked = builder.blocking_pick_folder();
-    match picked {
-        Some(FilePath::Path(p)) => {
-            let check = cloud_guard::check_path(&p);
-            Ok(ChooseFolderResponse {
-                path: Some(clean_display_path(&p)),
-                cloud_check: Some(check),
-            })
+        let picked = builder.blocking_pick_folder();
+        match picked {
+            Some(FilePath::Path(p)) => {
+                let check = cloud_guard::check_path(&p);
+                Ok(ChooseFolderResponse {
+                    path: Some(clean_display_path(&p)),
+                    cloud_check: Some(check),
+                })
+            }
+            _ => Ok(ChooseFolderResponse {
+                path: None,
+                cloud_check: None,
+            }),
         }
-        _ => Ok(ChooseFolderResponse {
-            path: None,
-            cloud_check: None,
-        }),
-    }
+    })
+    .await
+    .map_err(|e| format!("Folder dialog task failed: {}", e))?
 }
 
 #[tauri::command]
@@ -163,74 +167,82 @@ pub async fn export_data_dialog(
     app: AppHandle,
     state: Value,
 ) -> Result<ExportDialogResponse, String> {
-    let default_name = format!(
-        "shiftline-export-{}.json",
-        Local::now().format("%Y-%m-%d")
-    );
-    let picked = app
-        .dialog()
-        .file()
-        .set_title("Export Shiftline data")
-        .set_file_name(&default_name)
-        .add_filter("Shiftline JSON", &["json"])
-        .blocking_save_file();
+    tauri::async_runtime::spawn_blocking(move || {
+        let default_name = format!(
+            "shiftline-export-{}.json",
+            Local::now().format("%Y-%m-%d")
+        );
+        let picked = app
+            .dialog()
+            .file()
+            .set_title("Export Shiftline data")
+            .set_file_name(&default_name)
+            .add_filter("Shiftline JSON", &["json"])
+            .blocking_save_file();
 
-    match picked {
-        Some(FilePath::Path(dest)) => {
-            let bytes = serde_json::to_vec_pretty(&state)
-                .map_err(|e| format!("Failed to serialize export JSON: {}", e))?;
-            storage::atomic_write_bytes(&dest, &bytes)?;
-            Ok(ExportDialogResponse {
-                cancelled: false,
-                path: Some(clean_display_path(&dest)),
-            })
+        match picked {
+            Some(FilePath::Path(dest)) => {
+                let bytes = serde_json::to_vec_pretty(&state)
+                    .map_err(|e| format!("Failed to serialize export JSON: {}", e))?;
+                storage::atomic_write_bytes(&dest, &bytes)?;
+                Ok(ExportDialogResponse {
+                    cancelled: false,
+                    path: Some(clean_display_path(&dest)),
+                })
+            }
+            _ => Ok(ExportDialogResponse {
+                cancelled: true,
+                path: None,
+            }),
         }
-        _ => Ok(ExportDialogResponse {
-            cancelled: true,
-            path: None,
-        }),
-    }
+    })
+    .await
+    .map_err(|e| format!("Export dialog task failed: {}", e))?
 }
 
 #[tauri::command]
 pub async fn import_data_dialog(app: AppHandle) -> Result<ImportDialogResponse, String> {
-    let picked = app
-        .dialog()
-        .file()
-        .set_title("Import Shiftline data")
-        .add_filter("Shiftline JSON", &["json"])
-        .blocking_pick_file();
+    tauri::async_runtime::spawn_blocking(move || {
+        let picked = app
+            .dialog()
+            .file()
+            .set_title("Import Shiftline data")
+            .add_filter("Shiftline JSON", &["json"])
+            .blocking_pick_file();
 
-    match picked {
-        Some(FilePath::Path(src)) => {
-            let raw = std::fs::read(&src)
-                .map_err(|e| format!("Could not read file {}: {}", clean_display_path(&src), e))?;
-            let parsed: Value = serde_json::from_slice(&raw)
-                .map_err(|e| format!("Selected file is not valid JSON: {}", e))?;
+        match picked {
+            Some(FilePath::Path(src)) => {
+                let raw = std::fs::read(&src)
+                    .map_err(|e| format!("Could not read file {}: {}", clean_display_path(&src), e))?;
+                let parsed: Value = serde_json::from_slice(&raw)
+                    .map_err(|e| format!("Selected file is not valid JSON: {}", e))?;
 
-            let has_customers = parsed.get("customers").and_then(|v| v.as_array()).is_some();
-            let has_tickets = parsed.get("tickets").and_then(|v| v.as_array()).is_some();
-            if !has_customers || !has_tickets {
-                return Err("Selected file is not a valid Shiftline data export.".to_string());
+                let has_customers = parsed.get("customers").and_then(|v| v.as_array()).is_some();
+                let has_tickets = parsed.get("tickets").and_then(|v| v.as_array()).is_some();
+                if !has_customers || !has_tickets {
+                    return Err("Selected file is not a valid Shiftline data export.".to_string());
+                }
+
+                let filename = src
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .map(|s| s.to_string());
+
+                Ok(ImportDialogResponse {
+                    cancelled: false,
+                    filename,
+                    data: Some(parsed),
+                })
             }
-
-            let filename = src
-                .file_name()
-                .and_then(|n| n.to_str())
-                .map(|s| s.to_string());
-
-            Ok(ImportDialogResponse {
-                cancelled: false,
-                filename,
-                data: Some(parsed),
-            })
+            _ => Ok(ImportDialogResponse {
+                cancelled: true,
+                filename: None,
+                data: None,
+            }),
         }
-        _ => Ok(ImportDialogResponse {
-            cancelled: true,
-            filename: None,
-            data: None,
-        }),
-    }
+    })
+    .await
+    .map_err(|e| format!("Import dialog task failed: {}", e))?
 }
 
 #[tauri::command]

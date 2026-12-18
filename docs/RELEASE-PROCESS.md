@@ -22,10 +22,16 @@ Because the frontend uses native ES modules (`frontendDist: "../src"`) with zero
 
 ## Running automated tests
 
-Run the Rust unit & integration test suite (atomic writes, corruption preservation, backup retention, cloud-sync path guard):
+Run the Rust unit & integration test suite (atomic writes, corruption preservation, backup retention, cloud-sync path guard, navigation lockdown):
 
 ```powershell
 cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+Run the zero-dependency frontend unit & scale test suite (all 14 `PASTE-PARSING.md` cases, shift/banner logic, handover formatting, and 100-customer / 1,000-ticket / 200-line paste benchmark via headless Microsoft Edge):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tests/run-frontend-tests.ps1
 ```
 
 ## Building the portable executable
