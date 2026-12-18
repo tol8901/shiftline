@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(windows)]
+use std::path::PathBuf;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -138,13 +140,20 @@ fn check_known_segments(path: &Path) -> Option<CloudSyncCheck> {
         ("pcloud", "pCloud"),
     ];
 
-    for comp in path.components() {
-        let seg = comp.as_os_str().to_string_lossy().to_ascii_lowercase();
+    let raw = path.to_string_lossy();
+    for raw_seg in raw.split(['\\', '/']) {
+        if raw_seg.is_empty() {
+            continue;
+        }
+        let seg = raw_seg.to_ascii_lowercase();
         for (needle, provider) in known {
             if seg == *needle || seg.starts_with(&format!("{} - ", needle)) {
                 return Some(CloudSyncCheck::detected(
                     provider,
-                    format!("Folder path contains a {} sync directory (\"{}\").", provider, comp.as_os_str().to_string_lossy()),
+                    format!(
+                        "Folder path contains a {} sync directory (\"{}\").",
+                        provider, raw_seg
+                    ),
                 ));
             }
         }
