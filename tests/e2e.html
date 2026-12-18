@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shiftline E2E UI Test Runner</title>
+  <style>
+    body { font-family: "Segoe UI", system-ui, sans-serif; margin: 20px; background: #1c1c1c; color: #f3f3f3; }
+    .summary { font-weight: 600; padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; }
+    .summary.ok { background: #143d1d; color: #8be28b; }
+    .summary.fail { background: #4a1717; color: #ff99a4; }
+    ul { list-style: none; padding: 0; margin: 0 0 16px; }
+    li { padding: 6px 10px; border-bottom: 1px solid #333; font-family: Consolas, monospace; font-size: 13px; }
+    li.pass { color: #8be28b; }
+    li.fail { color: #ff99a4; }
+    iframe { width: 1240px; height: 820px; border: 1px solid #444; background: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Shiftline End-to-End Interactive UI Tests</h1>
+  <div id="summary" class="summary">Running…</div>
+  <ul id="results"></ul>
+  <iframe id="app-frame"></iframe>
+  <script type="module" src="./e2e-ui-tests.mjs"></script>
+</body>
+</html>

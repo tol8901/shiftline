@@ -1,5 +1,7 @@
 param(
-  [int]$Port = 0
+  [int]$Port = 0,
+  [ValidateSet('all', 'unit', 'e2e')]
+  [string]$Suite = 'all'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,10 +34,12 @@ $null = $serverJob.AddScript({
   while ($true) {
     try {
       $client = $tcp.AcceptTcpClient()
+      $client.ReceiveTimeout = 1500
       try {
         $stream = $client.GetStream()
         $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::ASCII, $false, 1024, $true)
         $reqLine = $reader.ReadLine()
+        if ([string]::IsNullOrEmpty($reqLine)) { continue }
         while ($true) {
           $hdr = $reader.ReadLine()
           if ([string]::IsNullOrEmpty($hdr)) { break }
@@ -69,52 +73,68 @@ $null = $serverJob.AddScript({
 }).AddArgument($tcp).AddArgument($repoRoot)
 $asyncResult = $serverJob.BeginInvoke()
 
-$userDataDir = Join-Path ([System.IO.Path]::GetTempPath()) ("shiftline-test-edge-" + [Guid]::NewGuid().ToString('N'))
-$stdoutFile = Join-Path ([System.IO.Path]::GetTempPath()) ("shiftline-test-dom-" + [Guid]::NewGuid().ToString('N') + ".html")
-$stderrFile = Join-Path ([System.IO.Path]::GetTempPath()) ("shiftline-test-err-" + [Guid]::NewGuid().ToString('N') + ".log")
+$suitesToRun = @()
+if ($Suite -eq 'all' -or $Suite -eq 'unit') {
+  $suitesToRun += @{ Name = 'Unit & Scale Tests'; Path = '/tests/index.html'; PassTitle = 'PASS - Shiftline Tests' }
+}
+if ($Suite -eq 'all' -or $Suite -eq 'e2e') {
+  $suitesToRun += @{ Name = 'End-to-End UI Tests'; Path = '/tests/e2e.html'; PassTitle = 'PASS - Shiftline E2E Tests' }
+}
+
+$overallExit = 0
 try {
-  $url = "http://127.0.0.1:$boundPort/tests/index.html"
-  $edgeArgs = @(
-    '--headless=new',
-    '--disable-gpu',
-    '--no-first-run',
-    '--no-default-browser-check',
-    "--user-data-dir=$userDataDir",
-    '--virtual-time-budget=4000',
-    '--dump-dom',
-    $url
-  )
-  $proc = Start-Process -FilePath $edge -ArgumentList $edgeArgs -NoNewWindow -PassThru -RedirectStandardOutput $stdoutFile -RedirectStandardError $stderrFile
-  if (-not $proc.WaitForExit(20000)) {
-    try { $proc.Kill() } catch {}
-    Write-Error 'Timed out waiting for Microsoft Edge headless test run.'
-    exit 1
-  }
-  $domText = if (Test-Path $stdoutFile) { Get-Content -Raw -Path $stdoutFile -Encoding UTF8 } else { '' }
+  foreach ($s in $suitesToRun) {
+    $userDataDir = Join-Path ([System.IO.Path]::GetTempPath()) ("shiftline-test-edge-" + [Guid]::NewGuid().ToString('N'))
+    $stdoutFile = Join-Path ([System.IO.Path]::GetTempPath()) ("shiftline-test-dom-" + [Guid]::NewGuid().ToString('N') + ".html")
+    $stderrFile = Join-Path ([System.IO.Path]::GetTempPath()) ("shiftline-test-err-" + [Guid]::NewGuid().ToString('N') + ".log")
+    try {
+      Write-Host "=== $($s.Name) ==="
+      $url = "http://127.0.0.1:$boundPort$($s.Path)"
+      $edgeArgs = @(
+        '--headless=new',
+        '--disable-gpu',
+        '--no-first-run',
+        '--no-default-browser-check',
+        "--user-data-dir=$userDataDir",
+        '--virtual-time-budget=6000',
+        '--dump-dom',
+        $url
+      )
+      $proc = Start-Process -FilePath $edge -ArgumentList $edgeArgs -NoNewWindow -PassThru -RedirectStandardOutput $stdoutFile -RedirectStandardError $stderrFile
+      if (-not $proc.WaitForExit(25000)) {
+        try { $proc.Kill() } catch {}
+        Write-Error "Timed out waiting for $($s.Name)."
+        $overallExit = 1
+        continue
+      }
+      $domText = if (Test-Path $stdoutFile) { Get-Content -Raw -Path $stdoutFile -Encoding UTF8 } else { '' }
 
-  if ($domText -match '<div id="summary"[^>]*>([^<]+)</div>') {
-    Write-Host "Summary: $($Matches[1])"
-  } else {
-    Write-Error "Test runner did not produce a summary in DOM.`n$domText"
-    exit 1
-  }
+      if ($domText -match '<div id="summary"[^>]*>([^<]+)</div>') {
+        Write-Host "Summary: $($Matches[1])"
+      } else {
+        Write-Error "$($s.Name) did not produce a summary in DOM.`n$domText"
+        $overallExit = 1
+        continue
+      }
 
-  $itemMatches = [regex]::Matches($domText, '<li class="(pass|fail)">([^<]+)</li>')
-  foreach ($m in $itemMatches) {
-    Write-Host $m.Groups[2].Value
-  }
+      $itemMatches = [regex]::Matches($domText, '<li class="(pass|fail)">([^<]+)</li>')
+      foreach ($m in $itemMatches) {
+        Write-Host $m.Groups[2].Value
+      }
 
-  if ($domText -match '<title>PASS - Shiftline Tests</title>') {
-    exit 0
-  } else {
-    Write-Error 'One or more frontend tests failed.'
-    exit 1
+      if ($domText -notmatch [regex]::Escape("<title>$($s.PassTitle)</title>")) {
+        Write-Error "One or more tests failed in $($s.Name)."
+        $overallExit = 1
+      }
+    } finally {
+      Remove-Item -Force -ErrorAction SilentlyContinue $stdoutFile, $stderrFile
+      if (Test-Path $userDataDir) {
+        Remove-Item -Recurse -Force $userDataDir -ErrorAction SilentlyContinue
+      }
+    }
   }
+  exit $overallExit
 } finally {
   $tcp.Stop()
   $serverJob.Dispose()
-  Remove-Item -Force -ErrorAction SilentlyContinue $stdoutFile, $stderrFile
-  if (Test-Path $userDataDir) {
-    Remove-Item -Recurse -Force $userDataDir -ErrorAction SilentlyContinue
-  }
 }

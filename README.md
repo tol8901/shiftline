@@ -4,7 +4,7 @@
 
 ## Download (Windows 11)
 
-- **[Download Shiftline_0.2.0_x64-setup.exe](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.2.0_x64-setup.exe)** *(Windows 11 x64 · ~1.2 MB · per-user installer, no admin rights required)*
+- **[Download Shiftline_0.2.1_x64-setup.exe](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.2.1_x64-setup.exe)** *(Windows 11 x64 · ~1.2 MB · per-user installer, no admin rights required)*
 - Browse all builds, standalone portable `shiftline.exe`, and `SHA256SUMS.txt` on the **[GitHub Releases page](https://github.com/tol8901/shiftline/releases/latest)**.
 
 > **Privacy & IT note:** Shiftline installs to `%LOCALAPPDATA%\Programs\Shiftline\`, stores all ticket data locally in `%LOCALAPPDATA%\Shiftline\data.json`, and makes zero network connections. See [IT-SECURITY-SHEET.md](docs/IT-SECURITY-SHEET.md) for IT review details.

@@ -237,9 +237,10 @@ function getVisibleTicketIdsInOrder() {
     return sorted.map(t => t.id);
   }
   const groups = getGroupedOpenTickets(state, filtered);
+  const searching = Boolean(ui.searchQuery.trim());
   const ids = [];
   for (const g of groups) {
-    if (!g.collapsed) {
+    if (searching || !g.collapsed) {
       for (const t of g.tickets) ids.push(t.id);
     }
   }
@@ -458,7 +459,16 @@ function startNewShift(skipConfirm = false) {
   const uncheckedCount = openTickets.filter(t => !isCheckedThisShift(state, t)).length;
 
   const doStart = () => {
-    state.shift.startedAt = toLocalISOString(new Date());
+    let startMs = Date.now();
+    for (const t of state.tickets) {
+      if (t.checkedAt) {
+        const cMs = Date.parse(t.checkedAt);
+        if (!Number.isNaN(cMs) && cMs + 1000 > startMs) {
+          startMs = cMs + 1000;
+        }
+      }
+    }
+    state.shift.startedAt = toLocalISOString(new Date(startMs));
     ui.bannerDismissed = false;
     saveState(true);
     renderAll();
@@ -1038,9 +1048,11 @@ function renderTicketList() {
   }
 
   const groups = getGroupedOpenTickets(state, filtered);
+  const searching = Boolean(ui.searchQuery.trim());
   for (const group of groups) {
     const groupEl = document.createElement('section');
-    groupEl.className = 'customer-group' + (group.collapsed ? ' collapsed' : '');
+    const isCollapsed = !searching && group.collapsed;
+    groupEl.className = 'customer-group' + (isCollapsed ? ' collapsed' : '');
     groupEl.dataset.customerKey = group.key;
 
     const openCount = group.tickets.length;
@@ -1050,7 +1062,7 @@ function renderTicketList() {
     const headerEl = document.createElement('div');
     headerEl.className = 'group-header';
     headerEl.setAttribute('role', 'button');
-    headerEl.setAttribute('aria-expanded', group.collapsed ? 'false' : 'true');
+    headerEl.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
     headerEl.innerHTML = `
       <span class="group-chevron" aria-hidden="true">▾</span>
       <span class="group-name">${escapeHtml(group.name)}</span>
@@ -3174,6 +3186,7 @@ function focusTicketFromNotification(ticketId) {
       ui.searchQuery = '';
       const searchEl = document.getElementById('search-input');
       if (searchEl) searchEl.value = '';
+      document.getElementById('search-clear')?.classList.remove('visible');
     }
     if (ticket.customerId) {
       const cust = getCustomerById(state, ticket.customerId);
