@@ -97,9 +97,11 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Generate SHA256SUMS.txt
-        working-directory: dist
+      - name: Flatten artifacts & generate SHA256SUMS.txt
         run: |
+          mkdir -p release-files
+          find dist -type f -exec mv {} release-files/ \;
+          cd release-files
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
@@ -109,9 +111,9 @@ jobs:
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" dist/* --clobber
+            gh release upload "$RELEASE_TAG" release-files/* --clobber
           else
-            gh release create "$RELEASE_TAG" dist/* \
+            gh release create "$RELEASE_TAG" release-files/* \
               --title "Shiftline ${RELEASE_TAG} (Windows 11 & macOS)" \
               --latest \
               --generate-notes
