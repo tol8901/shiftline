@@ -10,6 +10,7 @@ import {
   toLocalISOString
 } from './utils/format.js';
 import {
+  detectTabColumnOptions,
   extractTokenNumber,
   normalizeNumberKey,
   parseBulkText,
@@ -17,6 +18,7 @@ import {
 } from './parser/pasteParser.js';
 import {
   buildHandoverText,
+  collectNewlyDueFollowUps,
   createDefaultState,
   createDemoPayload,
   getCustomerById,
@@ -28,6 +30,8 @@ import {
   isFollowUpDue,
   NEW_CUSTOMER_SENTINEL,
   normalizeLoadedState,
+  reorderCustomer,
+  reorderTicketInGroup,
   shouldShowNewShiftBanner,
   STATUS_META,
   STATUS_ORDER,
@@ -52,6 +56,8 @@ let storageLocked = false; // True when corrupted or unsupported_version until r
 let dirty = false;
 let saveTimer = null;
 
+const notifiedFollowUps = new Map();
+
 const ui = {
   activeView: 'all',
   searchQuery: '',
@@ -60,7 +66,9 @@ const ui = {
   completingIds: new Set(),
   pasteItems: [],
   pasteDefaultCustomerId: null,
-  pasteRawOpen: false
+  pasteRawOpen: false,
+  pasteTabColCount: null,
+  dragContext: null
 };
 
 function saveState(immediate = false) {
@@ -546,7 +554,12 @@ function setGroupCollapsed(customerId, collapsed) {
 }
 
 function quickAddSingleLine(rawText) {
-  const items = parseBulkText(rawText, state.tickets, state.settings.customParsePatterns);
+  const items = parseBulkText(
+    rawText,
+    state.tickets,
+    state.settings.customParsePatterns,
+    state.settings.tabHeaderColumns
+  );
   if (items.length === 0) return;
   const item = items[0];
 
@@ -773,31 +786,77 @@ function createCustomerNavItem(customerId, name, count, editable) {
     li.appendChild(actions);
   }
 
+  if (editable) {
+    li.draggable = true;
+    li.addEventListener('dragstart', (e) => {
+      ui.dragContext = { type: 'customer', id: customerId };
+      e.dataTransfer.setData('application/x-shiftline-customer', customerId);
+      e.dataTransfer.effectAllowed = 'move';
+      li.classList.add('dragging');
+    });
+    li.addEventListener('dragend', () => {
+      ui.dragContext = null;
+      li.classList.remove('dragging', 'drop-before', 'drop-after', 'drag-over');
+    });
+  }
+
   li.addEventListener('click', () => {
     ui.activeView = viewKey;
     renderAll();
   });
 
-  attachCustomerDropTarget(li, customerId);
+  attachCustomerDropTarget(li, customerId, editable);
   return li;
 }
 
-function attachCustomerDropTarget(el, targetCustomerId) {
+function attachCustomerDropTarget(el, targetCustomerId, allowCustomerReorder = false) {
   el.addEventListener('dragover', (e) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    el.classList.add('drag-over');
+    if (allowCustomerReorder && ui.dragContext?.type === 'customer' && ui.dragContext.id !== targetCustomerId) {
+      const rect = el.getBoundingClientRect();
+      const after = e.clientY >= rect.top + rect.height / 2;
+      el.classList.remove('drag-over');
+      el.classList.toggle('drop-before', !after);
+      el.classList.toggle('drop-after', after);
+    } else if (!ui.dragContext || ui.dragContext.type === 'ticket') {
+      el.classList.remove('drop-before', 'drop-after');
+      el.classList.add('drag-over');
+    }
   });
   el.addEventListener('dragleave', () => {
-    el.classList.remove('drag-over');
+    el.classList.remove('drag-over', 'drop-before', 'drop-after');
   });
   el.addEventListener('drop', (e) => {
     e.preventDefault();
-    el.classList.remove('drag-over');
-    const ticketId = e.dataTransfer.getData('text/plain');
+    const rect = el.getBoundingClientRect();
+    const after = e.clientY >= rect.top + rect.height / 2;
+    el.classList.remove('drag-over', 'drop-before', 'drop-after');
+
+    const draggedCustomerId =
+      e.dataTransfer.getData('application/x-shiftline-customer') ||
+      (ui.dragContext?.type === 'customer' ? ui.dragContext.id : '');
+    if (allowCustomerReorder && draggedCustomerId && draggedCustomerId !== targetCustomerId) {
+      const wasAlpha = state.settings.customerSortMode !== 'manual';
+      if (reorderCustomer(state, draggedCustomerId, targetCustomerId, after)) {
+        saveState(true);
+        renderAll();
+        if (wasAlpha) {
+          showToast('Customer order switched to Manual (change in Settings)');
+        }
+      }
+      ui.dragContext = null;
+      return;
+    }
+
+    const ticketId =
+      e.dataTransfer.getData('application/x-shiftline-ticket') ||
+      e.dataTransfer.getData('text/plain') ||
+      (ui.dragContext?.type === 'ticket' ? ui.dragContext.id : '');
     if (ticketId) {
       moveTicketToCustomer(ticketId, targetCustomerId, true);
     }
+    ui.dragContext = null;
   });
 }
 
@@ -1052,12 +1111,46 @@ function createOpenTicketRow(ticket) {
   row.draggable = true;
 
   row.addEventListener('dragstart', (e) => {
+    ui.dragContext = { type: 'ticket', id: ticket.id };
+    e.dataTransfer.setData('application/x-shiftline-ticket', ticket.id);
     e.dataTransfer.setData('text/plain', ticket.id);
     e.dataTransfer.effectAllowed = 'move';
     row.classList.add('dragging');
   });
   row.addEventListener('dragend', () => {
-    row.classList.remove('dragging');
+    ui.dragContext = null;
+    row.classList.remove('dragging', 'drop-before', 'drop-after');
+  });
+  row.addEventListener('dragover', (e) => {
+    if (ui.dragContext?.type !== 'ticket' || ui.dragContext.id === ticket.id) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    const rect = row.getBoundingClientRect();
+    const after = e.clientY >= rect.top + rect.height / 2;
+    row.classList.toggle('drop-before', !after);
+    row.classList.toggle('drop-after', after);
+  });
+  row.addEventListener('dragleave', () => {
+    row.classList.remove('drop-before', 'drop-after');
+  });
+  row.addEventListener('drop', (e) => {
+    if (ui.dragContext?.type !== 'ticket' || ui.dragContext.id === ticket.id) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = row.getBoundingClientRect();
+    const after = e.clientY >= rect.top + rect.height / 2;
+    row.classList.remove('drop-before', 'drop-after');
+    const draggedId =
+      e.dataTransfer.getData('application/x-shiftline-ticket') ||
+      e.dataTransfer.getData('text/plain') ||
+      ui.dragContext.id;
+    ui.dragContext = null;
+    if (draggedId && draggedId !== ticket.id) {
+      if (reorderTicketInGroup(state, draggedId, ticket.id, after)) {
+        saveState(true);
+        renderAll();
+      }
+    }
   });
 
   const checkBtn = document.createElement('button');
@@ -2003,16 +2096,73 @@ function openPasteModal(rawText, showRawEditor = false) {
   }
 }
 
-function reparsePasteModal(rawText) {
-  const items = parseBulkText(rawText, state.tickets, state.settings.customParsePatterns);
+function reparsePasteModal(rawText, preserveOverrides = false) {
+  const prevByKey = new Map();
+  if (preserveOverrides) {
+    for (const prev of ui.pasteItems) {
+      if (prev.numberKey) {
+        prevByKey.set(prev.numberKey, {
+          customerId: prev.customerId,
+          customerOverridden: prev.customerOverridden,
+          selected: prev.selected
+        });
+      }
+    }
+  }
+
+  const items = parseBulkText(
+    rawText,
+    state.tickets,
+    state.settings.customParsePatterns,
+    state.settings.tabHeaderColumns
+  );
   for (const item of items) {
     if (item.result === 'new') {
-      item.customerId = ui.pasteDefaultCustomerId;
-      item.customerOverridden = false;
+      const prev = preserveOverrides && item.numberKey ? prevByKey.get(item.numberKey) : null;
+      if (prev && prev.customerOverridden) {
+        item.customerId = prev.customerId;
+        item.customerOverridden = true;
+      } else {
+        item.customerId = ui.pasteDefaultCustomerId;
+        item.customerOverridden = false;
+      }
+      if (prev) item.selected = prev.selected;
+    } else if (preserveOverrides && item.numberKey && prevByKey.has(item.numberKey)) {
+      const actionable = item.result === 'update' || item.result === 'reopen';
+      if (actionable) item.selected = prevByKey.get(item.numberKey).selected;
     }
   }
   ui.pasteItems = items;
+  renderPasteTabColumnSelector(items);
   renderPastePreviewTable();
+}
+
+function renderPasteTabColumnSelector(items) {
+  const wrap = document.getElementById('paste-tab-col-wrap');
+  const sel = document.getElementById('paste-tab-col-select');
+  if (!wrap || !sel) return;
+
+  const opts = detectTabColumnOptions(items);
+  if (!opts) {
+    ui.pasteTabColCount = null;
+    wrap.style.display = 'none';
+    return;
+  }
+
+  ui.pasteTabColCount = opts.colCount;
+  sel.innerHTML = '';
+  for (const col of opts.columns) {
+    if (col.isNumber) continue;
+    const option = document.createElement('option');
+    option.value = String(col.idx);
+    const preview = col.sample.length > 26 ? `${col.sample.slice(0, 26)}…` : col.sample;
+    option.textContent = `Col ${col.idx + 1}: "${preview}"`;
+    sel.appendChild(option);
+  }
+  if (opts.currentHeaderIdx >= 0) {
+    sel.value = String(opts.currentHeaderIdx);
+  }
+  wrap.style.display = 'inline-flex';
 }
 
 function renderPastePreviewTable() {
@@ -2252,6 +2402,9 @@ async function openSettingsModal() {
   document.getElementById('setting-shift-start').value = state.settings.usualShiftStart || '16:00';
   document.getElementById('setting-theme').value = state.settings.theme || 'system';
   document.getElementById('setting-sound').checked = Boolean(state.settings.completionSound);
+  document.getElementById('setting-customer-sort').value = state.settings.customerSortMode || 'alpha';
+  document.getElementById('setting-followup-notifications').checked = state.settings.followUpNotifications !== false;
+  document.getElementById('setting-notifications-row').style.display = bridge.isDesktop() ? '' : 'none';
   document.getElementById('setting-auto-remove-days').value = state.settings.autoRemoveCompletedDays || '';
   document.getElementById('pattern-new-input').value = '';
   document.getElementById('pattern-error').style.display = 'none';
@@ -2379,7 +2532,7 @@ function updatePatternTester() {
     out.style.display = 'none';
     return;
   }
-  const res = parseLine(input, state.settings.customParsePatterns);
+  const res = parseLine(input, state.settings.customParsePatterns, state.settings.tabHeaderColumns);
   out.style.display = 'block';
   if (!res || !res.number) {
     out.textContent = 'Result: Skipped (no ticket number found)';
@@ -2757,6 +2910,19 @@ function initEvents() {
     renderPastePreviewTable();
   });
 
+  document.getElementById('paste-tab-col-select').addEventListener('change', (e) => {
+    const colIdx = parseInt(e.target.value, 10);
+    if (ui.pasteTabColCount && !Number.isNaN(colIdx) && colIdx >= 0) {
+      if (!state.settings.tabHeaderColumns || typeof state.settings.tabHeaderColumns !== 'object') {
+        state.settings.tabHeaderColumns = {};
+      }
+      state.settings.tabHeaderColumns[String(ui.pasteTabColCount)] = colIdx;
+      saveState(true);
+      const rawText = document.getElementById('paste-raw-input').value;
+      reparsePasteModal(rawText, true);
+    }
+  });
+
   document.getElementById('btn-toggle-raw-paste').addEventListener('click', () => {
     ui.pasteRawOpen = !ui.pasteRawOpen;
     document.getElementById('paste-raw-wrap').style.display = ui.pasteRawOpen ? 'block' : 'none';
@@ -2806,6 +2972,26 @@ function initEvents() {
 
   document.getElementById('btn-preview-sound').addEventListener('click', () => {
     playCompletionSound(true);
+  });
+
+  document.getElementById('setting-customer-sort').addEventListener('change', (e) => {
+    state.settings.customerSortMode = e.target.value === 'manual' ? 'manual' : 'alpha';
+    saveState(true);
+    renderAll();
+  });
+
+  document.getElementById('setting-followup-notifications').addEventListener('change', (e) => {
+    state.settings.followUpNotifications = e.target.checked;
+    saveState(true);
+  });
+
+  document.getElementById('btn-test-notification').addEventListener('click', async () => {
+    const ok = await bridge.sendFollowUpNotification(
+      ui.selectedTicketId,
+      'Shiftline Follow-up Test',
+      'Local Windows notifications are working (zero network).'
+    );
+    showToast(ok ? 'Sent local Windows notification' : 'Desktop notifications are available in the Windows app.');
   });
 
   document.getElementById('setting-auto-remove-days').addEventListener('change', (e) => {
@@ -2911,10 +3097,11 @@ function initEvents() {
   });
   document.getElementById('btn-load-sample').addEventListener('click', loadDemoData);
 
-  // Periodic refresh for follow-up "due" markers & new-shift banner
+  // Periodic refresh for follow-up "due" markers, notifications & new-shift banner
   setInterval(() => {
     renderTopBarAndBanner();
     renderSidebar();
+    checkAndNotifyDueFollowUps();
     if (ui.activeView === 'followup') {
       renderTicketList();
     } else {
@@ -2953,6 +3140,53 @@ function initEvents() {
   }
 }
 
+function checkAndNotifyDueFollowUps() {
+  if (!bridge.isDesktop() || state.settings.followUpNotifications === false) return;
+  const newlyDue = collectNewlyDueFollowUps(state, notifiedFollowUps);
+  if (newlyDue.length === 0) return;
+
+  if (newlyDue.length === 1) {
+    const t = newlyDue[0];
+    const cust = getCustomerName(state, t.customerId);
+    const title = `Follow-up due: ${t.number}`;
+    const body = `${cust} — ${t.header || '(no title)'}${t.nextAction ? `\n→ ${t.nextAction.split(/\r?\n/)[0]}` : ''}`;
+    bridge.sendFollowUpNotification(t.id, title, body);
+  } else {
+    const first = newlyDue[0];
+    const title = `${newlyDue.length} follow-ups are due`;
+    const body = newlyDue.slice(0, 3).map(t => `${t.number} — ${t.header || '(no title)'}`).join('\n');
+    bridge.sendFollowUpNotification(first.id, title, body);
+  }
+}
+
+function focusTicketFromNotification(ticketId) {
+  if (!ticketId) return;
+  const ticket = state.tickets.find(t => t.id === ticketId);
+  if (!ticket) return;
+
+  ui.selectedTicketId = ticket.id;
+  if (ticket.completedAt) {
+    ui.activeView = 'completed';
+  } else {
+    const visible = getVisibleTicketIdsInOrder();
+    if (!visible.includes(ticket.id)) {
+      ui.activeView = 'all';
+      ui.searchQuery = '';
+      const searchEl = document.getElementById('search-input');
+      if (searchEl) searchEl.value = '';
+    }
+    if (ticket.customerId) {
+      const cust = getCustomerById(state, ticket.customerId);
+      if (cust) cust.collapsed = false;
+    } else {
+      state.settings.unassignedCollapsed = false;
+    }
+  }
+  renderAll();
+  const row = document.querySelector(`.ticket-row[data-ticket-id="${ticket.id}"]`);
+  if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
 /* ===================================================================
    Async Bootstrap
    =================================================================== */
@@ -2971,7 +3205,13 @@ async function bootstrap() {
       ui.bannerDismissed = false;
       renderTopBarAndBanner();
       renderSidebar();
+      checkAndNotifyDueFollowUps();
       if (ui.activeView === 'followup') renderTicketList();
+    });
+
+    // Listen for clicks on local Windows follow-up notifications (FR-T8)
+    await bridge.onNotificationClicked((ticketId) => {
+      focusTicketFromNotification(ticketId);
     });
 
     // Listen for graceful window close to flush any debounced edits (NFR-R1)
@@ -3002,6 +3242,8 @@ async function bootstrap() {
   renderAll();
   if (storageLocked) {
     showLoadRecoveryDialog(loadRes);
+  } else {
+    checkAndNotifyDueFollowUps();
   }
 
   // Reveal main window cleanly after initial render (prevents dark-theme white flash)

@@ -125,6 +125,10 @@
         <div class="paste-toolbar">
           <label for="paste-customer-select">Add new tickets to:</label>
           <select id="paste-customer-select" class="field-select"></select>
+          <div id="paste-tab-col-wrap" class="paste-tab-col-wrap" style="display:none;">
+            <label for="paste-tab-col-select">Header column:</label>
+            <select id="paste-tab-col-select" class="field-select"></select>
+          </div>
           <button id="btn-toggle-raw-paste" class="btn btn-sm" type="button" style="margin-left:auto;">Edit pasted text</button>
         </div>
 
@@ -226,6 +230,26 @@
           </div>
           <div class="settings-row">
             <div class="settings-row-info">
+              <span class="settings-row-label">Customer order</span>
+              <span class="settings-row-desc">Sort customers alphabetically, or drag customers in the sidebar for manual order</span>
+            </div>
+            <select id="setting-customer-sort" class="field-select" style="width: 150px;">
+              <option value="alpha">Alphabetical</option>
+              <option value="manual">Manual order</option>
+            </select>
+          </div>
+          <div id="setting-notifications-row" class="settings-row">
+            <div class="settings-row-info">
+              <span class="settings-row-label">Follow-up notifications</span>
+              <span class="settings-row-desc">Show a local Windows notification when a ticket follow-up time is reached</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button id="btn-test-notification" class="btn btn-sm" type="button">Test</button>
+              <input id="setting-followup-notifications" type="checkbox" aria-label="Enable local follow-up notifications">
+            </div>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-info">
               <span class="settings-row-label">Auto-remove completed tickets</span>
               <span class="settings-row-desc">Delete completed tickets older than N days (leave blank to disable)</span>
             </div>
@@ -296,7 +320,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <span id="settings-version-label" style="font-size:12px; color:var(--text-muted);">Shiftline v0.1.0 · Schema v1</span>
+        <span id="settings-version-label" style="font-size:12px; color:var(--text-muted);">Shiftline v0.2.0 · Schema v1</span>
         <div class="modal-footer-right">
           <button class="btn btn-primary" data-close-modal="modal-settings" type="button">Done</button>
         </div>

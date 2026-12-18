@@ -24,9 +24,9 @@
 - Scope: all **Must** and **Should** requirements.
 - Engineering standards & release checklist: see [WINDOWS-11-BEST-PRACTICES.md](WINDOWS-11-BEST-PRACTICES.md).
 
-### Phase 2: Polish
+### Phase 2: Polish — *Implemented (`v0.2.0`)*
 
-Windows notifications for follow-ups, auto-remove completed tickets, manual ordering, per-line customer override in the paste preview, "Mark all checked" per customer, and parsing improvements based on experience.
+Local Windows 11 notifications for follow-ups (`FR-T8`, click-to-focus/select ticket), auto-remove completed tickets (`FR-D8`), manual drag ordering of tickets and customers (`FR-C6`), per-line customer override in the paste preview (`FR-P5`), "Mark all checked" per customer (`FR-S6`), and tab-separated header column selector remembered per column count.
 
 ### Phase 3: macOS
 

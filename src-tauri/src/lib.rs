@@ -5,6 +5,7 @@ mod storage;
 mod win_platform;
 
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use tauri::{Emitter, Manager, PhysicalPosition, PhysicalSize, WindowEvent};
 
 use crate::commands::AppRuntimeState;
@@ -105,6 +106,7 @@ pub fn run() {
         .manage(AppRuntimeState {
             data_dir: data_dir.clone(),
             allow_close: AtomicBool::new(false),
+            last_notified_ticket_id: Mutex::new(None),
         })
         .plugin(navigation_guard_plugin())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -163,6 +165,7 @@ pub fn run() {
             commands::import_data_dialog,
             commands::set_window_theme,
             commands::show_main_window,
+            commands::send_followup_notification,
             commands::confirm_close_window,
         ])
         .run(tauri::generate_context!())

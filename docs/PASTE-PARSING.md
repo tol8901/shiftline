@@ -87,11 +87,6 @@ Existing tickets keep their customer. The paste's customer choice applies to **N
 | 13 | `   ` | — | — | Empty line, ignored silently |
 | 14 | `48213 VPN` and `#48213 VPN down` in the same paste | `48213` | `VPN` | Second line = Duplicate in paste |
 
-## Open question
+## Tab-separated column selection (implemented in `v0.2.0`)
 
-**Tab-separated rows (case 7):** when a grid row has several text columns, which one is the header? Options:
-
-- **A.** Keep the "first text cell" rule and rely on custom patterns (simple, generic).
-- **B.** In the paste preview, let the user click which column is the header; remember the choice per column count.
-
-Recommendation: **A** for the POC, and decide on **B** after trying real copies from Autotask.
+**Tab-separated rows (case 7):** when a grid paste has 3 or more columns, the default rule still picks the first non-number, non-date/time cell, **and** the Paste Preview displays a **Header column** dropdown listing each non-number column with a sample value. Choosing a different column updates the preview immediately and remembers the choice per column count (`settings.tabHeaderColumns`).

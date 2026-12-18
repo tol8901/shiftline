@@ -134,6 +134,20 @@ export const bridge = {
     } catch (_) {}
   },
 
+  async sendFollowUpNotification(ticketId, title, body) {
+    if (!isDesktopTauri()) return false;
+    try {
+      await invoke('send_followup_notification', {
+        ticketId: ticketId || null,
+        title: String(title || 'Shiftline Follow-up'),
+        body: String(body || '')
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  },
+
   async confirmCloseWindow(state) {
     if (!isDesktopTauri()) return;
     try {
@@ -151,5 +165,13 @@ export const bridge = {
     const ev = getTauriEvent();
     if (!ev?.listen) return;
     return ev.listen('shiftline://close-requested', handler);
+  },
+
+  async onNotificationClicked(handler) {
+    const ev = getTauriEvent();
+    if (!ev?.listen) return;
+    return ev.listen('shiftline://notification-clicked', (event) => {
+      handler(event?.payload ?? null);
+    });
   }
 };

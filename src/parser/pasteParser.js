@@ -26,7 +26,7 @@ export function isDateOrTimeCell(cell) {
   return RE_DATE_OR_TIME_CELL.test(cell.trim());
 }
 
-export function parseLine(rawLine, customPatterns = []) {
+export function parseLine(rawLine, customPatterns = [], tabHeaderColumns = null) {
   const cleaned = String(rawLine).replace(/\u00A0/g, ' ').trim();
   if (!cleaned) return null;
 
@@ -79,11 +79,22 @@ export function parseLine(rawLine, customPatterns = []) {
     }
     if (foundNum) {
       let header = '';
-      for (let j = numIdx + 1; j < cells.length; j++) {
-        const cell = cells[j];
-        if (!extractTokenNumber(cell) && !isDateOrTimeCell(cell)) {
-          header = cell;
-          break;
+      let headerIdx = -1;
+      const override = tabHeaderColumns && typeof tabHeaderColumns[String(cells.length)] === 'number'
+        ? tabHeaderColumns[String(cells.length)]
+        : null;
+
+      if (override !== null && override >= 0 && override < cells.length && override !== numIdx) {
+        header = cells[override];
+        headerIdx = override;
+      } else {
+        for (let j = numIdx + 1; j < cells.length; j++) {
+          const cell = cells[j];
+          if (!extractTokenNumber(cell) && !isDateOrTimeCell(cell)) {
+            header = cell;
+            headerIdx = j;
+            break;
+          }
         }
       }
       return {
@@ -91,7 +102,13 @@ export function parseLine(rawLine, customPatterns = []) {
         numberKey: normalizeNumberKey(foundNum),
         header,
         rawLine: cleaned,
-        rule: 'Tab-separated'
+        rule: 'Tab-separated',
+        tabInfo: {
+          cells,
+          colCount: cells.length,
+          numIdx,
+          headerIdx
+        }
       };
     }
   }
@@ -128,7 +145,7 @@ export function parseLine(rawLine, customPatterns = []) {
   };
 }
 
-export function parseBulkText(text, existingTickets, customPatterns = []) {
+export function parseBulkText(text, existingTickets, customPatterns = [], tabHeaderColumns = null) {
   const lines = String(text || '').split(/\r\n|\n|\r/);
   const existingByKey = new Map();
   for (const t of existingTickets) {
@@ -138,7 +155,7 @@ export function parseBulkText(text, existingTickets, customPatterns = []) {
   const items = [];
 
   for (const raw of lines) {
-    const parsed = parseLine(raw, customPatterns);
+    const parsed = parseLine(raw, customPatterns, tabHeaderColumns);
     if (!parsed) continue;
 
     if (!parsed.number) {
@@ -206,4 +223,26 @@ export function parseBulkText(text, existingTickets, customPatterns = []) {
     }
   }
   return items;
+}
+
+/**
+ * Inspects parsed bulk items for tab-separated rows with 3+ columns so the Paste Preview
+ * can offer a Header column selector (PASTE-PARSING.md Option B).
+ */
+export function detectTabColumnOptions(items) {
+  const firstTab = (items || []).find(i => i.tabInfo && i.tabInfo.colCount >= 3);
+  if (!firstTab) return null;
+
+  const { cells, colCount, numIdx, headerIdx } = firstTab.tabInfo;
+  const columns = cells.map((sample, idx) => ({
+    idx,
+    sample,
+    isNumber: idx === numIdx
+  }));
+  return {
+    colCount,
+    numIdx,
+    currentHeaderIdx: headerIdx,
+    columns
+  };
 }

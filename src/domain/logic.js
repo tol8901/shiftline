@@ -28,7 +28,10 @@ export function createDefaultState() {
     settings: {
       usualShiftStart: '16:00',
       completionSound: true,
+      followUpNotifications: true,
+      customerSortMode: 'alpha',
       customParsePatterns: [],
+      tabHeaderColumns: {},
       autoRemoveCompletedDays: null,
       theme: 'system',
       unassignedCollapsed: false,
@@ -43,13 +46,30 @@ export function normalizeLoadedState(raw) {
   const def = createDefaultState();
   if (!raw || typeof raw !== 'object') return def;
 
+  const rawTabCols = raw.settings?.tabHeaderColumns;
+  const tabHeaderColumns = {};
+  if (rawTabCols && typeof rawTabCols === 'object' && !Array.isArray(rawTabCols)) {
+    for (const [k, v] of Object.entries(rawTabCols)) {
+      const colCount = parseInt(k, 10);
+      const colIdx = typeof v === 'number' ? Math.floor(v) : parseInt(v, 10);
+      if (!Number.isNaN(colCount) && colCount >= 2 && !Number.isNaN(colIdx) && colIdx >= 0 && colIdx < colCount) {
+        tabHeaderColumns[String(colCount)] = colIdx;
+      }
+    }
+  }
+
   const settings = {
     usualShiftStart: typeof raw.settings?.usualShiftStart === 'string' && /^\d{2}:\d{2}$/.test(raw.settings.usualShiftStart)
       ? raw.settings.usualShiftStart : def.settings.usualShiftStart,
     completionSound: typeof raw.settings?.completionSound === 'boolean'
       ? raw.settings.completionSound : def.settings.completionSound,
+    followUpNotifications: typeof raw.settings?.followUpNotifications === 'boolean'
+      ? raw.settings.followUpNotifications : def.settings.followUpNotifications,
+    customerSortMode: ['alpha', 'manual'].includes(raw.settings?.customerSortMode)
+      ? raw.settings.customerSortMode : 'alpha',
     customParsePatterns: Array.isArray(raw.settings?.customParsePatterns)
       ? raw.settings.customParsePatterns.filter(p => typeof p === 'string') : [],
+    tabHeaderColumns,
     autoRemoveCompletedDays: (typeof raw.settings?.autoRemoveCompletedDays === 'number' && raw.settings.autoRemoveCompletedDays > 0)
       ? Math.floor(raw.settings.autoRemoveCompletedDays) : null,
     theme: ['system', 'light', 'dark'].includes(raw.settings?.theme) ? raw.settings.theme : 'system',
@@ -125,9 +145,103 @@ export function shouldShowNewShiftBanner(state, bannerDismissed, now = new Date(
 }
 
 export function getSortedCustomers(state) {
+  if (state.settings?.customerSortMode === 'manual') {
+    return [...state.customers].sort((a, b) => {
+      const ao = typeof a.sortOrder === 'number' ? a.sortOrder : Number.MAX_SAFE_INTEGER;
+      const bo = typeof b.sortOrder === 'number' ? b.sortOrder : Number.MAX_SAFE_INTEGER;
+      if (ao !== bo) return ao - bo;
+      return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    });
+  }
   return [...state.customers].sort((a, b) =>
     a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
   );
+}
+
+/**
+ * Reorders a customer before or after another customer and switches customerSortMode to 'manual' (FR-C6).
+ * Returns true if the order changed.
+ */
+export function reorderCustomer(state, draggedId, targetId, insertAfter = false) {
+  if (!draggedId || !targetId || draggedId === targetId) return false;
+  const ordered = getSortedCustomers(state);
+  const fromIdx = ordered.findIndex(c => c.id === draggedId);
+  const toIdx = ordered.findIndex(c => c.id === targetId);
+  if (fromIdx < 0 || toIdx < 0) return false;
+
+  const [moved] = ordered.splice(fromIdx, 1);
+  let insertIdx = ordered.findIndex(c => c.id === targetId);
+  if (insertAfter) insertIdx += 1;
+  ordered.splice(insertIdx, 0, moved);
+
+  ordered.forEach((c, idx) => {
+    c.sortOrder = idx;
+  });
+  state.settings.customerSortMode = 'manual';
+  return true;
+}
+
+/**
+ * Reorders an open ticket before or after another open ticket (FR-C6).
+ * If dragged across customer groups, also moves the ticket into the target ticket's customer group.
+ * Returns true if changed.
+ */
+export function reorderTicketInGroup(state, draggedTicketId, targetTicketId, insertAfter = false) {
+  if (!draggedTicketId || !targetTicketId || draggedTicketId === targetTicketId) return false;
+  const dragged = state.tickets.find(t => t.id === draggedTicketId && !t.completedAt);
+  const target = state.tickets.find(t => t.id === targetTicketId && !t.completedAt);
+  if (!dragged || !target) return false;
+
+  const targetCustomerId = target.customerId || null;
+  dragged.customerId = targetCustomerId;
+
+  const groupTickets = state.tickets
+    .filter(t => !t.completedAt && (t.customerId || null) === targetCustomerId)
+    .sort((a, b) => (a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : Date.parse(a.createdAt) - Date.parse(b.createdAt)));
+
+  const fromIdx = groupTickets.findIndex(t => t.id === dragged.id);
+  if (fromIdx < 0) return false;
+  groupTickets.splice(fromIdx, 1);
+
+  let insertIdx = groupTickets.findIndex(t => t.id === target.id);
+  if (insertIdx < 0) return false;
+  if (insertAfter) insertIdx += 1;
+  groupTickets.splice(insertIdx, 0, dragged);
+
+  groupTickets.forEach((t, idx) => {
+    t.sortOrder = idx;
+  });
+  dragged.updatedAt = toLocalISOString(new Date());
+  return true;
+}
+
+/**
+ * Collects open tickets whose follow-up time is due and hasn't been notified yet for this timestamp (FR-T8).
+ * Updates `notifiedMap` (Map<ticketId, followUpAt>) in place to avoid duplicate notifications and
+ * automatically re-arms if a ticket's followUpAt is rescheduled.
+ */
+export function collectNewlyDueFollowUps(state, notifiedMap, nowMs = Date.now()) {
+  const activeIds = new Set();
+  const newlyDue = [];
+
+  for (const t of state.tickets) {
+    if (t.completedAt || !t.followUpAt) continue;
+    activeIds.add(t.id);
+    if (isFollowUpDue(t, nowMs)) {
+      if (notifiedMap.get(t.id) !== t.followUpAt) {
+        notifiedMap.set(t.id, t.followUpAt);
+        newlyDue.push(t);
+      }
+    } else if (notifiedMap.has(t.id) && notifiedMap.get(t.id) !== t.followUpAt) {
+      // Follow-up was rescheduled to a future time — clear previous stamp so it notifies again when due
+      notifiedMap.delete(t.id);
+    }
+  }
+
+  for (const key of Array.from(notifiedMap.keys())) {
+    if (!activeIds.has(key)) notifiedMap.delete(key);
+  }
+  return newlyDue;
 }
 
 export function getCustomerById(state, id) {

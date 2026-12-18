@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use tauri::{AppHandle, State, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
@@ -14,6 +15,7 @@ use crate::win_platform;
 pub struct AppRuntimeState {
     pub data_dir: PathBuf,
     pub allow_close: AtomicBool,
+    pub last_notified_ticket_id: Mutex<Option<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -254,6 +256,20 @@ pub fn set_window_theme(window: WebviewWindow, theme: String) {
 pub fn show_main_window(window: WebviewWindow) {
     let _ = window.show();
     let _ = window.set_focus();
+}
+
+#[tauri::command]
+pub fn send_followup_notification(
+    runtime: State<'_, AppRuntimeState>,
+    window: WebviewWindow,
+    ticket_id: Option<String>,
+    title: String,
+    body: String,
+) -> Result<(), String> {
+    if let Ok(mut guard) = runtime.last_notified_ticket_id.lock() {
+        *guard = ticket_id;
+    }
+    win_platform::show_followup_notification(&window, &title, &body)
 }
 
 #[tauri::command]

@@ -1,15 +1,20 @@
 import {
+  detectTabColumnOptions,
   normalizeNumberKey,
   parseLine,
   parseBulkText
 } from '../src/parser/pasteParser.js';
 import {
   buildHandoverText,
+  collectNewlyDueFollowUps,
   createDefaultState,
   getGroupedOpenTickets,
+  getSortedCustomers,
   isCheckedThisShift,
   isFollowUpDue,
   normalizeLoadedState,
+  reorderCustomer,
+  reorderTicketInGroup,
   shouldShowNewShiftBanner
 } from '../src/domain/logic.js';
 
@@ -238,6 +243,82 @@ export function runFrontendTests() {
     assertEqual(groups.length, 100, 'all 100 customers grouped');
     assertEqual(parsed.length, 200, 'all 200 pasted lines parsed');
     assertTrue(elapsed < 1000, `200-line paste + 1000-ticket grouping took ${elapsed.toFixed(1)} ms (>= 1000 ms)`);
+  });
+
+  // -------------------------------------------------------------------
+  // 5. Phase 2 features: Manual ordering (FR-C6), Tab column selector, Follow-up notifications (FR-T8)
+  // -------------------------------------------------------------------
+  test('FR-C6 manual customer and ticket drag reordering', () => {
+    const state = normalizeLoadedState({
+      customers: [
+        { id: 'c1', name: 'Alpha' },
+        { id: 'c2', name: 'Bravo' },
+        { id: 'c3', name: 'Charlie' }
+      ],
+      tickets: [
+        { id: 't1', number: 'T101', header: 'First', customerId: 'c1', sortOrder: 0 },
+        { id: 't2', number: 'T102', header: 'Second', customerId: 'c1', sortOrder: 1 },
+        { id: 't3', number: 'T103', header: 'Third', customerId: 'c1', sortOrder: 2 },
+        { id: 't4', number: 'T201', header: 'Other cust', customerId: 'c2', sortOrder: 0 }
+      ]
+    });
+
+    assertEqual(getSortedCustomers(state).map(c => c.name).join(','), 'Alpha,Bravo,Charlie', 'default alphabetical');
+    assertTrue(reorderCustomer(state, 'c3', 'c1', false), 'move Charlie before Alpha');
+    assertEqual(state.settings.customerSortMode, 'manual', 'switched to manual sort mode');
+    assertEqual(getSortedCustomers(state).map(c => c.name).join(','), 'Charlie,Alpha,Bravo', 'manual customer order applied');
+
+    // Reorder tickets within Alpha: move Third before First
+    assertTrue(reorderTicketInGroup(state, 't3', 't1', false), 'move t3 before t1');
+    const groups1 = getGroupedOpenTickets(state, state.tickets);
+    const alphaGroup = groups1.find(g => g.id === 'c1');
+    assertEqual(alphaGroup.tickets.map(t => t.number).join(','), 'T103,T101,T102', 'manual ticket order within group');
+
+    // Reorder across groups: drop t4 after t1 inside Alpha
+    assertTrue(reorderTicketInGroup(state, 't4', 't1', true), 'move t4 into Alpha after t1');
+    const alphaAfter = getGroupedOpenTickets(state, state.tickets).find(g => g.id === 'c1');
+    assertEqual(alphaAfter.tickets.map(t => t.number).join(','), 'T103,T101,T201,T102', 'cross-group drag moves and inserts in order');
+  });
+
+  test('PASTE-PARSING Option B tab-separated header column selector & memory', () => {
+    const raw = 'T20261215.0042\tContoso\tPrinter offline\t15.12.2026\nT20261215.0043\tFabrikam\tVPN down\t15.12.2026';
+    const defaultItems = parseBulkText(raw, []);
+    assertEqual(defaultItems[0].header, 'Contoso', 'default rule picks first text cell');
+
+    const opts = detectTabColumnOptions(defaultItems);
+    assertTrue(opts !== null, 'tab column options detected');
+    assertEqual(opts.colCount, 4, '4 columns detected');
+    assertEqual(opts.currentHeaderIdx, 1, 'default header idx is 1');
+
+    // User selects column 3 (index 2: "Printer offline") for 4-column pastes
+    const overridden = parseBulkText(raw, [], [], { '4': 2 });
+    assertEqual(overridden[0].header, 'Printer offline', 'row 1 uses selected header column');
+    assertEqual(overridden[1].header, 'VPN down', 'row 2 uses selected header column');
+  });
+
+  test('FR-T8 follow-up notifications deduplicate and re-arm on reschedule', () => {
+    const state = normalizeLoadedState({
+      tickets: [
+        { id: 't1', number: 'T100', header: 'Call customer', followUpAt: '2026-12-18T16:00:00+01:00', completedAt: null },
+        { id: 't2', number: 'T200', header: 'Future item', followUpAt: '2026-12-18T18:00:00+01:00', completedAt: null },
+        { id: 't3', number: 'T300', header: 'Done item', followUpAt: '2026-12-18T15:00:00+01:00', completedAt: '2026-12-18T15:30:00+01:00' }
+      ]
+    });
+    const notified = new Map();
+    const now1 = Date.parse('2026-12-18T16:05:00+01:00');
+
+    const firstPass = collectNewlyDueFollowUps(state, notified, now1);
+    assertEqual(firstPass.map(t => t.id).join(','), 't1', 'only open due ticket notified');
+
+    // Second pass at same time must NOT duplicate notification
+    const secondPass = collectNewlyDueFollowUps(state, notified, now1 + 30000);
+    assertEqual(secondPass.length, 0, 'deduplicated on repeat poll');
+
+    // Reschedule t1 to 17:00 -> should re-arm and notify again at 17:01
+    state.tickets[0].followUpAt = '2026-12-18T17:00:00+01:00';
+    assertEqual(collectNewlyDueFollowUps(state, notified, Date.parse('2026-12-18T16:30:00+01:00')).length, 0, 'not due before 17:00');
+    const afterReschedule = collectNewlyDueFollowUps(state, notified, Date.parse('2026-12-18T17:01:00+01:00'));
+    assertEqual(afterReschedule.map(t => t.id).join(','), 't1', 're-armed notification fires at new follow-up time');
   });
 
   const passed = results.filter(r => r.pass).length;

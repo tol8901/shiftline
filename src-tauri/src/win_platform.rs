@@ -1,7 +1,20 @@
 use std::path::Path;
-use tauri::{Emitter, Theme, WebviewWindow};
+use tauri::{Emitter, Manager, Theme, WebviewWindow};
 
+use crate::commands::AppRuntimeState;
 use crate::storage::clean_display_path;
+
+#[cfg(windows)]
+use std::sync::atomic::{AtomicBool, Ordering};
+
+#[cfg(windows)]
+static TRAY_ICON_ADDED: AtomicBool = AtomicBool::new(false);
+
+#[cfg(windows)]
+const TRAY_ICON_ID: u32 = 0x5348_0001;
+
+#[cfg(windows)]
+const WM_SHIFTLINE_NOTIFY: u32 = 0x8000 + 101; // WM_APP + 101
 
 /// Synchronizes the native Windows 11 title bar with the active theme ("light" | "dark" | "system").
 pub fn apply_titlebar_theme(window: &WebviewWindow, theme: &str) {
@@ -40,14 +53,120 @@ fn apply_win32_dark_titlebar(window: &WebviewWindow, dark: bool) {
     }
 }
 
-/// Installs a Win32 `WM_POWERBROADCAST` subclass hook on the main window so waking from
-/// sleep/hibernate emits `shiftline://power-resume` to the webview (FR-SH3).
+#[cfg(windows)]
+fn encode_utf16_fixed<const N: usize>(text: &str) -> [u16; N] {
+    let mut buf = [0u16; N];
+    let max_len = N.saturating_sub(1);
+    for (i, unit) in text.encode_utf16().take(max_len).enumerate() {
+        buf[i] = unit;
+    }
+    buf
+}
+
+/// Displays a local Windows 11 notification via Shell_NotifyIconW (respects Focus/Quiet Time,
+/// works for both portable executables and NSIS installs without requiring network or admin rights).
+#[cfg(windows)]
+pub fn show_followup_notification(
+    window: &WebviewWindow,
+    title: &str,
+    body: &str,
+) -> Result<(), String> {
+    use windows_sys::Win32::UI::Shell::{
+        Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_INFO,
+        NIIF_RESPECT_QUIET_TIME, NIM_ADD, NIM_MODIFY, NOTIFYICONDATAW,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        LoadIconW, SendMessageW, ICON_BIG, ICON_SMALL, IDI_APPLICATION, WM_GETICON,
+    };
+
+    let hwnd = window
+        .hwnd()
+        .map_err(|e| format!("Could not obtain window handle: {}", e))?;
+
+    let hicon = unsafe {
+        let small = SendMessageW(hwnd.0 as _, WM_GETICON, ICON_SMALL as usize, 0);
+        if small != 0 {
+            small as _
+        } else {
+            let big = SendMessageW(hwnd.0 as _, WM_GETICON, ICON_BIG as usize, 0);
+            if big != 0 {
+                big as _
+            } else {
+                LoadIconW(std::ptr::null_mut(), IDI_APPLICATION)
+            }
+        }
+    };
+
+    let mut nid: NOTIFYICONDATAW = unsafe { std::mem::zeroed() };
+    nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+    nid.hWnd = hwnd.0 as _;
+    nid.uID = TRAY_ICON_ID;
+    nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_INFO;
+    nid.uCallbackMessage = WM_SHIFTLINE_NOTIFY;
+    nid.hIcon = hicon;
+    nid.szTip = encode_utf16_fixed::<128>("Shiftline");
+    nid.szInfoTitle = encode_utf16_fixed::<64>(title);
+    nid.szInfo = encode_utf16_fixed::<256>(body);
+    nid.dwInfoFlags = NIIF_INFO | NIIF_RESPECT_QUIET_TIME;
+
+    let already_added = TRAY_ICON_ADDED.load(Ordering::SeqCst);
+    let ok = unsafe {
+        if already_added {
+            if Shell_NotifyIconW(NIM_MODIFY, &nid) != 0 {
+                1
+            } else {
+                // Explorer may have restarted; re-register icon and show notification
+                Shell_NotifyIconW(NIM_ADD, &nid)
+            }
+        } else {
+            Shell_NotifyIconW(NIM_ADD, &nid)
+        }
+    };
+
+    if ok != 0 {
+        TRAY_ICON_ADDED.store(true, Ordering::SeqCst);
+        Ok(())
+    } else {
+        Err("Windows notification API returned failure.".to_string())
+    }
+}
+
+#[cfg(not(windows))]
+pub fn show_followup_notification(
+    _window: &WebviewWindow,
+    _title: &str,
+    _body: &str,
+) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(windows)]
+unsafe fn remove_notify_icon(hwnd: windows_sys::Win32::Foundation::HWND) {
+    use windows_sys::Win32::UI::Shell::{Shell_NotifyIconW, NIM_DELETE, NOTIFYICONDATAW};
+
+    if TRAY_ICON_ADDED.swap(false, Ordering::SeqCst) {
+        let mut nid: NOTIFYICONDATAW = std::mem::zeroed();
+        nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+        nid.hWnd = hwnd;
+        nid.uID = TRAY_ICON_ID;
+        let _ = Shell_NotifyIconW(NIM_DELETE, &nid);
+    }
+}
+
+/// Installs a Win32 window subclass hook on the main window for:
+/// - `WM_POWERBROADCAST` wake-from-sleep events (`shiftline://power-resume`, FR-SH3)
+/// - `WM_SHIFTLINE_NOTIFY` notification clicks (`shiftline://notification-clicked`, FR-T8)
+/// - `WM_QUERYENDSESSION` clean flush before Windows logoff/shutdown
+/// - `WM_NCDESTROY` cleanup of subclass and tray notification icon
 #[cfg(windows)]
 pub fn install_power_resume_hook(window: &WebviewWindow) {
     use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-    use windows_sys::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
+    use windows_sys::Win32::UI::Shell::{
+        DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass, NIN_BALLOONUSERCLICK,
+    };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, WM_NCDESTROY, WM_POWERBROADCAST,
+        PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, WM_LBUTTONDBLCLK, WM_NCDESTROY,
+        WM_POWERBROADCAST, WM_QUERYENDSESSION,
     };
 
     const SUBCLASS_ID: usize = 0x5348_4C4E; // "SHLN"
@@ -68,7 +187,30 @@ pub fn install_power_resume_hook(window: &WebviewWindow) {
                     let _ = win.emit("shiftline://power-resume", ());
                 }
             }
+        } else if msg == WM_SHIFTLINE_NOTIFY {
+            let notif_event = (lparam as u32) & 0xFFFF;
+            if notif_event == NIN_BALLOONUSERCLICK || notif_event == WM_LBUTTONDBLCLK {
+                if dw_ref_data != 0 {
+                    let win = &*(dw_ref_data as *const WebviewWindow);
+                    let _ = win.unminimize();
+                    let _ = win.show();
+                    let _ = win.set_focus();
+                    let ticket_id = win
+                        .state::<AppRuntimeState>()
+                        .last_notified_ticket_id
+                        .lock()
+                        .ok()
+                        .and_then(|g| g.clone());
+                    let _ = win.emit("shiftline://notification-clicked", ticket_id);
+                }
+            }
+        } else if msg == WM_QUERYENDSESSION {
+            if dw_ref_data != 0 {
+                let win = &*(dw_ref_data as *const WebviewWindow);
+                let _ = win.emit("shiftline://close-requested", ());
+            }
         } else if msg == WM_NCDESTROY {
+            remove_notify_icon(hwnd);
             RemoveWindowSubclass(hwnd, Some(power_subclass_proc), uid_subclass);
             if dw_ref_data != 0 {
                 let _ = Box::from_raw(dw_ref_data as *mut WebviewWindow);
@@ -84,7 +226,6 @@ pub fn install_power_resume_hook(window: &WebviewWindow) {
             SetWindowSubclass(hwnd.0 as _, Some(power_subclass_proc), SUBCLASS_ID, ptr)
         };
         if ok == 0 {
-            // Reclaim memory if subclassing failed
             unsafe {
                 let _ = Box::from_raw(ptr as *mut WebviewWindow);
             }
@@ -126,5 +267,18 @@ pub fn open_folder_in_file_manager(dir: &Path) -> Result<(), String> {
             .spawn()
             .map_err(|e| format!("Failed to open file manager: {}", e))?;
         return Ok(());
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::encode_utf16_fixed;
+
+    #[test]
+    fn utf16_fixed_truncates_and_null_terminates() {
+        let buf = encode_utf16_fixed::<8>("Shiftline-Long-Title");
+        assert_eq!(buf[7], 0);
+        let decoded = String::from_utf16_lossy(&buf[..7]);
+        assert_eq!(decoded, "Shiftli");
     }
 }

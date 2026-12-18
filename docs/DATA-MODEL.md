@@ -97,7 +97,10 @@ Example with usual start 16:00:
 |---|---|---|
 | `usualShiftStart` | `HH:mm` | `16:00` (to be confirmed) |
 | `completionSound` | boolean | `true` |
+| `followUpNotifications` | boolean | `true` (local Windows 11 notifications when follow-up time is reached, `FR-T8`) |
+| `customerSortMode` | `'alpha' \| 'manual'` | `'alpha'` (`FR-C6`; switches to `'manual'` on sidebar drag reorder) |
 | `customParsePatterns` | string[] (regex) | `[]` |
+| `tabHeaderColumns` | `{ [colCount]: number }` | `{}` (remembered 0-based header column index per tab-separated column count) |
 | `autoRemoveCompletedDays` | number \| null | `null` (off) |
 | `theme` | `'system' \| 'light' \| 'dark'` | `'system'` |
 | `unassignedCollapsed` | boolean | `false` (remembered collapsed state for built-in Unassigned group) |

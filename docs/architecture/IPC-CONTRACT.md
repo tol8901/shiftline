@@ -22,6 +22,7 @@ By design, the webview holds only Tauri's `core:default` capability and has **no
 | `import_data_dialog` | *(none)* | `{ cancelled, filename, data }` | Native Open dialog; parses & validates `customers[]` and `tickets[]` without overwriting current state until frontend confirms (FR-M2). |
 | `set_window_theme` | `{ theme: "system" \| "light" \| "dark" }` | `null` | Syncs Tauri theme and Win32 `DWMWA_USE_IMMERSIVE_DARK_MODE` title bar. |
 | `show_main_window` | *(none)* | `null` | Reveals the hidden main window after initial render (prevents white flash in Dark mode). |
+| `send_followup_notification` | `{ ticketId?: string \| null, title: string, body: string }` | `null` or error string | Shows a local-only Windows 11 notification via `Shell_NotifyIconW` (`NIIF_RESPECT_QUIET_TIME`) and remembers `ticketId` for click-to-focus (`FR-T8`). |
 | `confirm_close_window` | `{ state?: object \| null }` | `null` | Flushes final state (if dirty), sets `allow_close = true`, and completes window close. |
 
 ## Backend → Frontend events
@@ -29,7 +30,8 @@ By design, the webview holds only Tauri's `core:default` capability and has **no
 | Event | Payload | Trigger | Frontend action |
 |---|---|---|---|
 | `shiftline://power-resume` | `null` | Win32 `WM_POWERBROADCAST` (`PBT_APMRESUMEAUTOMATIC` / `PBT_APMRESUMESUSPEND`) | Resets `ui.bannerDismissed = false`, re-evaluates the "Start a new shift?" banner (FR-SH3), and refreshes follow-up due chips. |
-| `shiftline://close-requested` | `null` | `WindowEvent::CloseRequested` on `main` | Cancels debounce timer, passes dirty state (if any) to `confirm_close_window`. Rust enforces an 800 ms safety fallback so shutdown never hangs. |
+| `shiftline://close-requested` | `null` | `WindowEvent::CloseRequested` or `WM_QUERYENDSESSION` on `main` | Cancels debounce timer, passes dirty state (if any) to `confirm_close_window`. Rust enforces an 800 ms safety fallback so shutdown never hangs. |
+| `shiftline://notification-clicked` | `string \| null` (`ticketId`) | Win32 `NIN_BALLOONUSERCLICK` on follow-up notification | Focuses main window, selects the notified ticket, expands its customer group, and scrolls it into view (`FR-T8`). |
 
 ## Shared types
 
