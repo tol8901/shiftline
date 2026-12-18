@@ -52,7 +52,10 @@ pub fn check_path(path: &Path) -> CloudSyncCheck {
         }
     }
 
-    // Layer 2: Known cloud-sync folder segments
+    // Layer 2: Known cloud-sync folder segments & macOS CloudStorage / iCloud Drive roots
+    if let Some(hit) = check_macos_cloud_paths(&normalized) {
+        return hit;
+    }
     if let Some(hit) = check_known_segments(path) {
         return hit;
     }
@@ -80,6 +83,45 @@ fn path_is_within(candidate: &str, root: &str) -> bool {
         return true;
     }
     candidate.starts_with(root) && candidate.as_bytes().get(root.len()) == Some(&b'\\')
+}
+
+fn check_macos_cloud_paths(normalized_lower: &str) -> Option<CloudSyncCheck> {
+    // `normalized_lower` uses backslashes on all platforms for uniform boundary matching
+    if normalized_lower.contains(r"\library\mobile documents") {
+        return Some(CloudSyncCheck::detected(
+            "iCloud Drive",
+            "Folder is inside macOS iCloud Drive (Library/Mobile Documents).",
+        ));
+    }
+
+    if let Some(pos) = normalized_lower.find(r"\library\cloudstorage\") {
+        let rest = &normalized_lower[pos + r"\library\cloudstorage\".len()..];
+        let provider_dir = rest.split('\\').next().unwrap_or("");
+        let provider = if provider_dir.starts_with("onedrive") {
+            "OneDrive"
+        } else if provider_dir.starts_with("googledrive") || provider_dir.starts_with("google drive") {
+            "Google Drive"
+        } else if provider_dir.starts_with("dropbox") {
+            "Dropbox"
+        } else if provider_dir.starts_with("box") {
+            "Box"
+        } else if provider_dir.starts_with("pcloud") {
+            "pCloud"
+        } else if provider_dir.starts_with("nextcloud") {
+            "Nextcloud"
+        } else {
+            "macOS Cloud Storage"
+        };
+        return Some(CloudSyncCheck::detected(
+            provider,
+            format!(
+                "Folder is inside macOS CloudStorage (Library/CloudStorage/{}).",
+                provider_dir
+            ),
+        ));
+    }
+
+    None
 }
 
 fn check_known_segments(path: &Path) -> Option<CloudSyncCheck> {
@@ -186,5 +228,26 @@ mod tests {
     fn prefix_boundary_check_prevents_false_matches() {
         assert!(path_is_within(r"c:\users\alice\onedrive\docs", r"c:\users\alice\onedrive"));
         assert!(!path_is_within(r"c:\users\alice\onedrive2\docs", r"c:\users\alice\onedrive"));
+    }
+
+    #[test]
+    fn detects_macos_cloud_storage_and_icloud_paths() {
+        let icloud = check_path(Path::new("/Users/alice/Library/Mobile Documents/com~apple~CloudDocs/Shiftline"));
+        assert!(icloud.is_cloud_synced);
+        assert_eq!(icloud.provider.as_deref(), Some("iCloud Drive"));
+
+        let od = check_path(Path::new("/Users/alice/Library/CloudStorage/OneDrive-Contoso/Backups"));
+        assert!(od.is_cloud_synced);
+        assert_eq!(od.provider.as_deref(), Some("OneDrive"));
+
+        let gd = check_path(Path::new("/Users/alice/Library/CloudStorage/GoogleDrive-alice@example.com/My Drive"));
+        assert!(gd.is_cloud_synced);
+        assert_eq!(gd.provider.as_deref(), Some("Google Drive"));
+    }
+
+    #[test]
+    fn macos_application_support_shiftline_is_not_flagged() {
+        let local = check_path(Path::new("/Users/alice/Library/Application Support/Shiftline/backups"));
+        assert!(!local.is_cloud_synced);
     }
 }

@@ -1,6 +1,9 @@
 use std::path::Path;
-use tauri::{Emitter, Manager, Theme, WebviewWindow};
+use tauri::{Emitter, Theme, WebviewWindow};
 
+#[cfg(windows)]
+use tauri::Manager;
+#[cfg(windows)]
 use crate::commands::AppRuntimeState;
 use crate::storage::clean_display_path;
 
@@ -131,7 +134,25 @@ pub fn show_followup_notification(
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub fn show_followup_notification(
+    _window: &WebviewWindow,
+    title: &str,
+    body: &str,
+) -> Result<(), String> {
+    // Pass title & body as argv items (never string-interpolated) so arbitrary ticket text is safe,
+    // works in unsigned/ad-hoc .app bundles without Apple Push/entitlements, and makes zero network calls.
+    std::process::Command::new("/usr/bin/osascript")
+        .arg("-e")
+        .arg("on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv)\nend run")
+        .arg(title)
+        .arg(body)
+        .spawn()
+        .map_err(|e| format!("Failed to display macOS notification: {}", e))?;
+    Ok(())
+}
+
+#[cfg(all(not(windows), not(target_os = "macos")))]
 pub fn show_followup_notification(
     _window: &WebviewWindow,
     _title: &str,
@@ -233,7 +254,34 @@ pub fn install_power_resume_hook(window: &WebviewWindow) {
     }
 }
 
-#[cfg(not(windows))]
+/// On macOS, detects wake-from-sleep by comparing wall-clock (`SystemTime`) progress against
+/// monotonic (`Instant`, which pauses while a Mac is asleep) on a low-overhead background ticker.
+#[cfg(target_os = "macos")]
+pub fn install_power_resume_hook(window: &WebviewWindow) {
+    let win = window.clone();
+    std::thread::spawn(move || {
+        use std::time::{Duration, Instant, SystemTime};
+        let mut last_wall = SystemTime::now();
+        let mut last_mono = Instant::now();
+        loop {
+            std::thread::sleep(Duration::from_secs(15));
+            let now_wall = SystemTime::now();
+            let now_mono = Instant::now();
+            let mono_secs = now_mono.saturating_duration_since(last_mono).as_secs();
+            let wall_secs = now_wall
+                .duration_since(last_wall)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            if wall_secs > mono_secs.saturating_add(30) || wall_secs >= 60 {
+                let _ = win.emit("shiftline://power-resume", ());
+            }
+            last_wall = now_wall;
+            last_mono = now_mono;
+        }
+    });
+}
+
+#[cfg(all(not(windows), not(target_os = "macos")))]
 pub fn install_power_resume_hook(_window: &WebviewWindow) {}
 
 /// Opens a validated Shiftline directory in the OS file manager (FR-M4).

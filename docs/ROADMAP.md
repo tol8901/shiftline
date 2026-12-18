@@ -28,9 +28,9 @@
 
 Local Windows 11 notifications for follow-ups (`FR-T8`, click-to-focus/select ticket), auto-remove completed tickets (`FR-D8`), manual drag ordering of tickets and customers (`FR-C6`), per-line customer override in the paste preview (`FR-P5`), "Mark all checked" per customer (`FR-S6`), and tab-separated header column selector remembered per column count.
 
-### Phase 3: macOS
+### Phase 3: macOS — *Implemented (`v0.3.0`)*
 
-Same codebase, built for macOS. Data in `~/Library/Application Support/Shiftline/`. Shortcuts use ⌘ instead of Ctrl.
+Same codebase built as a Universal macOS `.dmg` (Apple Silicon + Intel) via GitHub Actions (`macos-latest`). Data in `~/Library/Application Support/Shiftline/`, native macOS menu bar (`Edit` clipboard support + Dock reopen), `⌘` shortcut labels & bindings, macOS `Library/CloudStorage` & iCloud Drive cloud-sync guard, wake-from-sleep detection, and local macOS follow-up notifications.
 
 ### Phase 4: Android
 

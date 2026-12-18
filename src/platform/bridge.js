@@ -14,6 +14,16 @@ export function isDesktopTauri() {
   return Boolean(getTauriCore()?.invoke);
 }
 
+export function isMacOS(nav = typeof navigator !== 'undefined' ? navigator : null) {
+  if (!nav) return false;
+  const plat = String(nav.userAgentData?.platform || nav.platform || nav.userAgent || '');
+  return /mac/i.test(plat);
+}
+
+export function formatShortcut(key, mac = isMacOS()) {
+  return mac ? `⌘${key}` : `Ctrl+${key}`;
+}
+
 async function invoke(cmd, args = {}) {
   const core = getTauriCore();
   if (!core?.invoke) {

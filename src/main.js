@@ -38,7 +38,12 @@ import {
   UNASSIGNED_VALUE
 } from './domain/logic.js';
 import { playCompletionSound } from './media/audio.js';
-import { bridge } from './platform/bridge.js';
+import { bridge, formatShortcut, isMacOS } from './platform/bridge.js';
+
+const IS_MAC = isMacOS();
+const SC_PASTE = formatShortcut('V', IS_MAC);
+const SC_SEARCH = formatShortcut('F', IS_MAC);
+const SC_COMPLETE = formatShortcut('Enter', IS_MAC);
 
 // Expose parser for deterministic testing
 window.__shiftlineParser = {
@@ -933,7 +938,7 @@ function renderViewHeader() {
     pasteBtn.type = 'button';
     pasteBtn.className = 'btn btn-sm btn-primary';
     pasteBtn.textContent = 'Paste';
-    pasteBtn.title = 'Paste ticket lines (Ctrl+V)';
+    pasteBtn.title = `Paste ticket lines (${SC_PASTE})`;
     pasteBtn.addEventListener('click', handlePasteButtonClick);
     actionsEl.appendChild(pasteBtn);
 
@@ -978,7 +983,7 @@ function renderTicketList() {
     } else if (totalAllTickets === 0 && ui.activeView !== 'completed') {
       empty.innerHTML = `
         <div class="empty-state-icon">📋</div>
-        <div class="empty-state-title">Copy ticket lines from your ticketing system and press Ctrl+V here.</div>
+        <div class="empty-state-title">Copy ticket lines from your ticketing system and press ${SC_PASTE} here.</div>
         <div class="empty-state-sub">Works with any PSA (Autotask, ConnectWise, HaloPSA, ServiceNow…). Everything stays strictly local on this machine.</div>
       `;
       const actWrap = document.createElement('div');
@@ -1001,7 +1006,7 @@ function renderTicketList() {
       empty.appendChild(actWrap);
     } else {
       const viewEmptyMessages = {
-        all:       { icon: '🎉', title: 'No open tickets', sub: 'Paste new ticket lines with Ctrl+V or use the quick-add box above.' },
+        all:       { icon: '🎉', title: 'No open tickets', sub: `Paste new ticket lines with ${SC_PASTE} or use the quick-add box above.` },
         unchecked: { icon: '✓',  title: 'Everything checked this shift ✓', sub: 'All open tickets have been reviewed since this shift started.' },
         action:    { icon: '✓',  title: 'No tickets require action', sub: 'You are caught up on action-required items.' },
         waiting:   { icon: '⏸', title: 'No tickets waiting', sub: 'Tickets marked Waiting appear here.' },
@@ -1235,7 +1240,7 @@ function createOpenTicketRow(ticket) {
   completeBtn.type = 'button';
   completeBtn.className = 'complete-btn';
   completeBtn.textContent = '✔';
-  completeBtn.title = 'Complete ticket (Ctrl+Enter)';
+  completeBtn.title = `Complete ticket (${SC_COMPLETE})`;
   completeBtn.setAttribute('aria-label', `Complete ${ticket.number}`);
   completeBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1343,10 +1348,10 @@ function renderDetailPane() {
           <tr><td><kbd>Space</kbd></td><td>Toggle checked this shift</td></tr>
           <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Action / Wait / Sched / Monitor</td></tr>
           <tr><td><kbd>Enter</kbd></td><td>Edit Next action</td></tr>
-          <tr><td><kbd>Ctrl+Enter</kbd></td><td>Complete ticket</td></tr>
-          <tr><td><kbd>Ctrl+V</kbd></td><td>Paste tickets (preview)</td></tr>
+          <tr><td><kbd>${SC_COMPLETE}</kbd></td><td>Complete ticket</td></tr>
+          <tr><td><kbd>${SC_PASTE}</kbd></td><td>Paste tickets (preview)</td></tr>
           <tr><td><kbd>N</kbd></td><td>Quick-add ticket line</td></tr>
-          <tr><td><kbd>Ctrl+F</kbd> / <kbd>/</kbd></td><td>Search</td></tr>
+          <tr><td><kbd>${SC_SEARCH}</kbd> / <kbd>/</kbd></td><td>Search</td></tr>
           <tr><td><kbd>C</kbd></td><td>Copy ticket number</td></tr>
           <tr><td><kbd>M</kbd></td><td>Move to customer</td></tr>
           <tr><td><kbd>H</kbd></td><td>Shift handover text</td></tr>
@@ -1656,7 +1661,7 @@ function renderDetailPane() {
     completeMainBtn.type = 'button';
     completeMainBtn.className = 'btn btn-success btn-complete-main';
     completeMainBtn.textContent = 'Complete ✔';
-    completeMainBtn.title = 'Complete ticket (Ctrl+Enter)';
+    completeMainBtn.title = `Complete ticket (${SC_COMPLETE})`;
     completeMainBtn.addEventListener('click', () => completeTicket(ticket.id));
     footer.appendChild(completeMainBtn);
   } else {
@@ -2711,7 +2716,7 @@ document.addEventListener('keydown', (e) => {
   }
 
   if (openModalId === 'modal-paste') {
-    if (e.key === 'Enter' && (e.ctrlKey || document.activeElement?.id !== 'paste-raw-input')) {
+    if (e.key === 'Enter' && ((e.ctrlKey || e.metaKey) || document.activeElement?.id !== 'paste-raw-input')) {
       const importBtn = document.getElementById('btn-paste-import');
       if (!importBtn.disabled && document.activeElement?.tagName !== 'SELECT') {
         e.preventDefault();
@@ -3001,9 +3006,9 @@ function initEvents() {
     const ok = await bridge.sendFollowUpNotification(
       ui.selectedTicketId,
       'Shiftline Follow-up Test',
-      'Local Windows notifications are working (zero network).'
+      'Local desktop notifications are working (zero network).'
     );
-    showToast(ok ? 'Sent local Windows notification' : 'Desktop notifications are available in the Windows app.');
+    showToast(ok ? 'Sent local desktop notification' : 'Desktop notifications are available in the desktop app.');
   });
 
   document.getElementById('setting-auto-remove-days').addEventListener('change', (e) => {
@@ -3204,13 +3209,23 @@ function focusTicketFromNotification(ticketId) {
    Async Bootstrap
    =================================================================== */
 async function bootstrap() {
+  if (IS_MAC) {
+    document.documentElement.classList.add('platform-macos');
+  }
+  const qaHint = document.getElementById('quick-add-hint');
+  if (qaHint) qaHint.textContent = `Enter to add · ${SC_PASTE} anywhere to paste`;
+  const pasteRawInput = document.getElementById('paste-raw-input');
+  if (pasteRawInput) pasteRawInput.placeholder = `Paste one or more ticket lines here (${SC_PASTE})…`;
+
   initEvents();
 
   if (bridge.isDesktop()) {
     const tag = document.getElementById('brand-mode-tag');
     if (tag) {
       tag.textContent = 'Desktop';
-      tag.title = 'Local-only Windows desktop storage (%LOCALAPPDATA%\\Shiftline)';
+      tag.title = IS_MAC
+        ? 'Local-only macOS desktop storage (~/Library/Application Support/Shiftline)'
+        : 'Local-only Windows desktop storage (%LOCALAPPDATA%\\Shiftline)';
     }
 
     // Listen for Win32 WM_POWERBROADCAST wake-from-sleep events (FR-SH3)

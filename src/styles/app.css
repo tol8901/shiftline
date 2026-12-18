@@ -1957,3 +1957,11 @@ kbd {
 .paste-tab-col-wrap select {
   max-width: 220px;
 }
+
+/* =====================================================================
+   Phase 3: macOS Native Typography (SF Pro & SF Mono)
+   ===================================================================== */
+html.platform-macos {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, Menlo, monospace;
+}

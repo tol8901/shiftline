@@ -2,12 +2,15 @@
 
 > A local-only, PSA-agnostic shift notepad for MSP engineers.
 
-## Download (Windows 11)
+## Download (Windows 11 & macOS)
 
-- **[Download Shiftline_0.2.1_x64-setup.exe](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.2.1_x64-setup.exe)** *(Windows 11 x64 · ~1.2 MB · per-user installer, no admin rights required)*
+- **Windows 11:** **[Download Shiftline_0.3.0_x64-setup.exe](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.3.0_x64-setup.exe)** *(Windows 11 x64 · ~1.2 MB · per-user installer, no admin rights required)*
+- **macOS (Apple Silicon & Intel):** **[Download Shiftline_0.3.0_universal.dmg](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.3.0_universal.dmg)** *(macOS 12+ Universal · drag `Shiftline.app` to Applications)*
 - Browse all builds, standalone portable `shiftline.exe`, and `SHA256SUMS.txt` on the **[GitHub Releases page](https://github.com/tol8901/shiftline/releases/latest)**.
 
-> **Privacy & IT note:** Shiftline installs to `%LOCALAPPDATA%\Programs\Shiftline\`, stores all ticket data locally in `%LOCALAPPDATA%\Shiftline\data.json`, and makes zero network connections. See [IT-SECURITY-SHEET.md](docs/IT-SECURITY-SHEET.md) for IT review details.
+> **Privacy & IT note:** Shiftline stores all ticket data locally (`%LOCALAPPDATA%\Shiftline\data.json` on Windows, `~/Library/Application Support/Shiftline/data.json` on macOS) and makes zero network connections. See [IT-SECURITY-SHEET.md](docs/IT-SECURITY-SHEET.md) for IT review details.
+>
+> **macOS first-launch note (unsigned build):** If macOS Gatekeeper warns that the developer cannot be verified, right-click `Shiftline.app` → **Open** (or run `xattr -dr com.apple.quarantine /Applications/Shiftline.app`).
 
 ## Problem
 
@@ -43,7 +46,7 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 |---|---|---|
 | 0 | HTML proof of concept (runs locally in Edge/Chrome) | Accepted ([poc/index.html](poc/index.html)) |
 | 1 | Windows 11 desktop | Implemented ([src/](src/), [src-tauri/](src-tauri/)) |
-| 2 | macOS | Later |
+| 2 | macOS (Apple Silicon & Intel) | Implemented ([src/](src/), [src-tauri/](src-tauri/)) |
 | 3 | Android | Later; data-transfer approach still open |
 
 ## Documents

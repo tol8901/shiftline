@@ -17,6 +17,7 @@ import {
   reorderTicketInGroup,
   shouldShowNewShiftBanner
 } from '../src/domain/logic.js';
+import { formatShortcut, isMacOS } from '../src/platform/bridge.js';
 
 function assertEqual(actual, expected, msg) {
   if (actual !== expected) {
@@ -319,6 +320,17 @@ export function runFrontendTests() {
     assertEqual(collectNewlyDueFollowUps(state, notified, Date.parse('2026-12-18T16:30:00+01:00')).length, 0, 'not due before 17:00');
     const afterReschedule = collectNewlyDueFollowUps(state, notified, Date.parse('2026-12-18T17:01:00+01:00'));
     assertEqual(afterReschedule.map(t => t.id).join(','), 't1', 're-armed notification fires at new follow-up time');
+  });
+
+  test('Phase 3 macOS platform detection and Cmd vs Ctrl shortcut formatting', () => {
+    assertEqual(isMacOS({ platform: 'MacIntel' }), true, 'MacIntel detected as macOS');
+    assertEqual(isMacOS({ userAgentData: { platform: 'macOS' } }), true, 'UA-CH macOS detected');
+    assertEqual(isMacOS({ platform: 'Win32' }), false, 'Win32 not macOS');
+
+    assertEqual(formatShortcut('V', true), '⌘V', 'macOS paste label');
+    assertEqual(formatShortcut('Enter', true), '⌘Enter', 'macOS complete label');
+    assertEqual(formatShortcut('V', false), 'Ctrl+V', 'Windows paste label');
+    assertEqual(formatShortcut('Enter', false), 'Ctrl+Enter', 'Windows complete label');
   });
 
   const passed = results.filter(r => r.pass).length;

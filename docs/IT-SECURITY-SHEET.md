@@ -21,12 +21,13 @@ This one-page summary supports company IT and security approval for installing *
 
 ## Filesystem, Registry & Privilege Footprint (NFR-L3, NFR-I1)
 
-- **Admin privileges required:** **None.** The NSIS installer (`installMode: "currentUser"`) installs per-user with zero UAC prompt. A standalone portable `shiftline.exe` is also supported.
-- **Program installation path:** `%LOCALAPPDATA%\Programs\Shiftline\`
+- **Admin privileges required:** **None** on Windows (per-user NSIS installer) or macOS (drag `Shiftline.app` to `~/Applications` or `/Applications`).
+- **Program installation path:**
+  - Windows 11: `%LOCALAPPDATA%\Programs\Shiftline\`
+  - macOS: `/Applications/Shiftline.app` (or `~/Applications/Shiftline.app`)
 - **User data path (local-only, non-roaming):**
-  - `%LOCALAPPDATA%\Shiftline\data.json` (atomic NTFS writes via `data.json.tmp` + `MoveFileExW`)
-  - `%LOCALAPPDATA%\Shiftline\window-state.json` (window size/position only)
-  - `%LOCALAPPDATA%\Shiftline\backups\shiftline-backup-YYYY-MM-DDTHHMM.json` (auto-pruned to last 10)
+  - Windows 11: `%LOCALAPPDATA%\Shiftline\data.json` (atomic NTFS writes via `data.json.tmp` + `MoveFileExW`), `window-state.json`, and `backups\shiftline-backup-YYYY-MM-DDTHHMM.json` (last 10 kept)
+  - macOS: `~/Library/Application Support/Shiftline/data.json` (atomic APFS rename), `window-state.json`, and `backups/shiftline-backup-YYYY-MM-DDTHHMM.json` (last 10 kept)
 - **Windows services / drivers / scheduled tasks:** None.
 - **Registry footprint:** Standard per-user uninstall entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\` only (no `HKLM` writes).
 - **Uninstall behavior:** Removes program binaries and shortcuts only; preserves `%LOCALAPPDATA%\Shiftline\data.json`.
