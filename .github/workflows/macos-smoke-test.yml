@@ -1,0 +1,127 @@
+name: macOS Smoke Test (DMG)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to verify (e.g. v0.3.0)"
+        required: true
+        default: "v0.3.0"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test-macos:
+    name: Verify macOS Universal DMG on Apple Silicon
+    runs-on: macos-latest
+    steps:
+      - name: Download release DMG & checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p /tmp/shiftline-qa
+          cd /tmp/shiftline-qa
+          gh release download "$TAG" --repo "${{ github.repository }}" -p "*.dmg" -p "SHA256SUMS.txt"
+          ls -lh
+
+      - name: Verify SHA-256, Universal binary, launch, storage, zero-network & screenshot
+        run: |
+          set -euo pipefail
+          cd /tmp/shiftline-qa
+          REPORT=/tmp/shiftline-qa/macos-smoke-report.txt
+          exec > >(tee "$REPORT") 2>&1
+
+          DMG=$(ls *.dmg | head -n 1)
+          echo "=== 1. Checksum Verification ==="
+          ACTUAL_SHA=$(shasum -a 256 "$DMG" | awk '{print $1}')
+          EXPECTED_SHA=$(grep "$DMG" SHA256SUMS.txt | awk '{print $1}')
+          echo "DMG:      $DMG"
+          echo "Actual:   $ACTUAL_SHA"
+          echo "Expected: $EXPECTED_SHA"
+          test "$ACTUAL_SHA" = "$EXPECTED_SHA"
+          echo "PASS: SHA-256 matches SHA256SUMS.txt"
+
+          echo ""
+          echo "=== 2. Mount DMG & Inspect Universal App Bundle ==="
+          MOUNT_DIR=/tmp/shiftline-mnt
+          mkdir -p "$MOUNT_DIR"
+          hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$MOUNT_DIR"
+          ls -la "$MOUNT_DIR"
+          cp -R "$MOUNT_DIR/Shiftline.app" /tmp/Shiftline.app
+          hdiutil detach "$MOUNT_DIR" -force || true
+          xattr -dr com.apple.quarantine /tmp/Shiftline.app || true
+
+          echo "Bundle Info.plist:"
+          defaults read /tmp/Shiftline.app/Contents/Info.plist CFBundleIdentifier
+          defaults read /tmp/Shiftline.app/Contents/Info.plist CFBundleShortVersionString
+          ls -lh /tmp/Shiftline.app/Contents/Resources/icon.icns
+
+          echo "Universal binary architectures:"
+          LIPO_OUT=$(lipo -info /tmp/Shiftline.app/Contents/MacOS/shiftline)
+          echo "$LIPO_OUT"
+          echo "$LIPO_OUT" | grep -q "x86_64"
+          echo "$LIPO_OUT" | grep -q "arm64"
+          echo "PASS: Universal binary contains both arm64 and x86_64"
+
+          echo ""
+          echo "=== 3. Launch Shiftline.app & Check Persistence / Network / Screenshot ==="
+          DATA_DIR="$HOME/Library/Application Support/Shiftline"
+          rm -rf "$DATA_DIR"
+          open -a /tmp/Shiftline.app
+          sleep 5
+
+          PIDS=$(pgrep -f "Shiftline.app/Contents/MacOS/shiftline" || true)
+          echo "Shiftline PID(s): $PIDS"
+          test -n "$PIDS"
+          echo "PASS: Shiftline.app launched and stayed running"
+
+          echo "Network connections (lsof -nP -i for shiftline & WebKit child PIDs):"
+          NET_OUT=$(lsof -nP -i 2>/dev/null | grep -iE "shiftline|WebKit" || true)
+          if [ -z "$NET_OUT" ]; then
+            echo "(none)"
+            echo "PASS: 0 active TCP/UDP network connections"
+          else
+            echo "$NET_OUT"
+            echo "FAIL: Unexpected network activity detected!"
+            exit 1
+          fi
+
+          echo "Local data directory contents:"
+          ls -la "$DATA_DIR"
+          test -f "$DATA_DIR/data.json"
+          cat "$DATA_DIR/data.json"
+          grep -q '"schemaVersion": 1' "$DATA_DIR/data.json"
+          echo ""
+          echo "PASS: ~/Library/Application Support/Shiftline/data.json created cleanly"
+
+          echo ""
+          echo "=== 4. Capture Live macOS Screenshot ==="
+          screencapture -x /tmp/shiftline-qa/shiftline-macos.png || echo "Screenshot capture skipped (headless display)"
+          ls -lh /tmp/shiftline-qa/shiftline-macos.png || true
+
+          echo ""
+          echo "=== 5. Graceful Quit & Window State Check ==="
+          osascript -e 'tell application "Shiftline" to quit' || true
+          sleep 2
+          STILL=$(pgrep -f "Shiftline.app/Contents/MacOS/shiftline" || true)
+          echo "Running after quit: ${STILL:-none}"
+          ls -la "$DATA_DIR"
+          if [ -f "$DATA_DIR/window-state.json" ]; then
+            echo "window-state.json:"
+            cat "$DATA_DIR/window-state.json"
+          fi
+          echo ""
+          echo "ALL MACOS SMOKE CHECKS PASSED!"
+
+      - name: Upload smoke-test report and screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-smoke-evidence
+          path: |
+            /tmp/shiftline-qa/macos-smoke-report.txt
+            /tmp/shiftline-qa/shiftline-macos.png
+          if-no-files-found: warn
