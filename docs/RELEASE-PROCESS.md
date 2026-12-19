@@ -86,7 +86,7 @@ Shiftline includes GitHub Actions workflows optimized for free-tier runner usage
   - Builds Windows 11 `Shiftline_<ver>_x64-setup.exe` + portable `shiftline.exe` on `windows-latest`.
   - Builds macOS Universal `Shiftline_<ver>_universal.dmg` (`aarch64-apple-darwin` + `x86_64-apple-darwin`) on `macos-latest`.
   - Builds Ubuntu/Debian `Shiftline_<ver>_amd64.deb` on `ubuntu-22.04` (glibc 2.35) and runs a live Xvfb headless smoke test + screenshot.
-  - Builds RHEL/Rocky/Alma/Fedora `Shiftline-<ver>-1.x86_64.rpm` inside a `rockylinux:9` container (glibc 2.34) and verifies RPM installation.
+  - Builds RHEL 10/Rocky 10/Alma 10/Fedora 40+ `Shiftline-<ver>-1.x86_64.rpm` inside a `fedora:40` container (`glibc 2.39`, `webkit2gtk4.1`) and verifies RPM installation.
   - Generates a unified `SHA256SUMS.txt` and publishes all assets to the GitHub Release automatically.
   - Optional macOS signing & notarization activates automatically if `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, and `APPLE_TEAM_ID` repository secrets are configured.
 

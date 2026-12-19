@@ -36,7 +36,7 @@ Same codebase built as a Universal macOS `.dmg` (Apple Silicon + Intel) via GitH
 
 Same codebase packaged natively for Linux workstations:
 - **Ubuntu / Debian (`.deb`)** built on Ubuntu 22.04 LTS (`glibc 2.35`, WebKitGTK 4.1) for Ubuntu 22.04/24.04 LTS and Debian 12+.
-- **RHEL-based (`.rpm`)** built in Rocky Linux 9 (`glibc 2.34`, `webkit2gtk4.1`) for RHEL 9/10, Rocky Linux 9, AlmaLinux 9, and Fedora.
+- **RHEL-based (`.rpm`)** built in Fedora 40 (`glibc 2.39`, `webkit2gtk4.1`) for RHEL 10, Rocky Linux 10, AlmaLinux 10, and Fedora 40+.
 - Data in `$XDG_DATA_HOME/Shiftline/` (`~/.local/share/Shiftline/`), atomic POSIX rename, `xdg-open` folder opener, `notify-send` local follow-up notifications, suspend/resume wake detector, and GNOME Online Accounts GVFS cloud-sync guard.
 
 *(Mobile platforms are intentionally out of scope — Shiftline is a workstation-only desktop app so customer ticket data never needs to leave the work computer.)*
