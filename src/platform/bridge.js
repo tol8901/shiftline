@@ -20,6 +20,12 @@ export function isMacOS(nav = typeof navigator !== 'undefined' ? navigator : nul
   return /mac/i.test(plat);
 }
 
+export function isLinux(nav = typeof navigator !== 'undefined' ? navigator : null) {
+  if (!nav) return false;
+  const plat = String(nav.userAgentData?.platform || nav.platform || nav.userAgent || '');
+  return /linux/i.test(plat) && !/android/i.test(plat);
+}
+
 export function formatShortcut(key, mac = isMacOS()) {
   return mac ? `⌘${key}` : `Ctrl+${key}`;
 }

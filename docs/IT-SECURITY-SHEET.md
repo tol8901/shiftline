@@ -21,13 +21,15 @@ This one-page summary supports company IT and security approval for installing *
 
 ## Filesystem, Registry & Privilege Footprint (NFR-L3, NFR-I1)
 
-- **Admin privileges required:** **None** on Windows (per-user NSIS installer) or macOS (drag `Shiftline.app` to `~/Applications` or `/Applications`).
+- **Admin privileges required:** **None** on Windows (per-user NSIS installer) or macOS (drag `Shiftline.app` to `~/Applications` or `/Applications`). On Linux, standard package managers (`apt` / `dnf`) install the `.deb` / `.rpm` system-wide into `/usr/bin/shiftline`.
 - **Program installation path:**
   - Windows 11: `%LOCALAPPDATA%\Programs\Shiftline\`
   - macOS: `/Applications/Shiftline.app` (or `~/Applications/Shiftline.app`)
+  - Linux (Ubuntu/Debian & RHEL/Rocky/Alma/Fedora): `/usr/bin/shiftline`
 - **User data path (local-only, non-roaming):**
   - Windows 11: `%LOCALAPPDATA%\Shiftline\data.json` (atomic NTFS writes via `data.json.tmp` + `MoveFileExW`), `window-state.json`, and `backups\shiftline-backup-YYYY-MM-DDTHHMM.json` (last 10 kept)
   - macOS: `~/Library/Application Support/Shiftline/data.json` (atomic APFS rename), `window-state.json`, and `backups/shiftline-backup-YYYY-MM-DDTHHMM.json` (last 10 kept)
+  - Linux: `$XDG_DATA_HOME/Shiftline/data.json` (`~/.local/share/Shiftline/data.json`, atomic POSIX rename), `window-state.json`, and `backups/shiftline-backup-YYYY-MM-DDTHHMM.json` (last 10 kept)
 - **Windows services / drivers / scheduled tasks:** None.
 - **Registry footprint:** Standard per-user uninstall entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\` only (no `HKLM` writes).
 - **Uninstall behavior:** Removes program binaries and shortcuts only; preserves `%LOCALAPPDATA%\Shiftline\data.json`.

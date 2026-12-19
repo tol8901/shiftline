@@ -118,7 +118,7 @@ Example with usual start 16:00:
         shiftline-backup-2026-12-15T1602.json   (last 10 kept)
 ```
 
-A single JSON file is enough at this scale (about 1,000 tickets, well under 1 MB). It is easy to back up, inspect and migrate. SQLite remains an option if the data grows or Android needs it.
+A single JSON file is enough at this scale (about 1,000 tickets, well under 1 MB). It is easy to back up, inspect and migrate. SQLite remains an option if the data grows significantly.
 
 ### POC
 

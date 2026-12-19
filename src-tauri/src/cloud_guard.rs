@@ -54,8 +54,11 @@ pub fn check_path(path: &Path) -> CloudSyncCheck {
         }
     }
 
-    // Layer 2: Known cloud-sync folder segments & macOS CloudStorage / iCloud Drive roots
+    // Layer 2: Known cloud-sync folder segments, macOS CloudStorage/iCloud, & Linux GVFS cloud mounts
     if let Some(hit) = check_macos_cloud_paths(&normalized) {
+        return hit;
+    }
+    if let Some(hit) = check_linux_gvfs_cloud_paths(&normalized) {
         return hit;
     }
     if let Some(hit) = check_known_segments(path) {
@@ -126,6 +129,23 @@ fn check_macos_cloud_paths(normalized_lower: &str) -> Option<CloudSyncCheck> {
     None
 }
 
+fn check_linux_gvfs_cloud_paths(normalized_lower: &str) -> Option<CloudSyncCheck> {
+    // GNOME Online Accounts mounts Google Drive / OneDrive under /run/user/<uid>/gvfs/<provider>:host=...
+    if normalized_lower.contains(r"\gvfs\google-drive:") {
+        return Some(CloudSyncCheck::detected(
+            "Google Drive",
+            "Folder is inside a Linux GNOME Online Accounts Google Drive GVFS mount.",
+        ));
+    }
+    if normalized_lower.contains(r"\gvfs\onedrive:") {
+        return Some(CloudSyncCheck::detected(
+            "OneDrive",
+            "Folder is inside a Linux GNOME Online Accounts OneDrive GVFS mount.",
+        ));
+    }
+    None
+}
+
 fn check_known_segments(path: &Path) -> Option<CloudSyncCheck> {
     let known: &[(&str, &str)] = &[
         ("onedrive", "OneDrive"),
@@ -137,7 +157,9 @@ fn check_known_segments(path: &Path) -> Option<CloudSyncCheck> {
         ("icloud drive", "iCloud Drive"),
         ("box sync", "Box"),
         ("nextcloud", "Nextcloud"),
+        ("owncloud", "ownCloud"),
         ("pcloud", "pCloud"),
+        ("pclouddrive", "pCloud"),
     ];
 
     let raw = path.to_string_lossy();
@@ -257,6 +279,23 @@ mod tests {
     #[test]
     fn macos_application_support_shiftline_is_not_flagged() {
         let local = check_path(Path::new("/Users/alice/Library/Application Support/Shiftline/backups"));
+        assert!(!local.is_cloud_synced);
+    }
+
+    #[test]
+    fn detects_linux_gvfs_and_sync_paths_but_allows_xdg_data_home() {
+        let gvfs_gd = check_path(Path::new("/run/user/1000/gvfs/google-drive:host=example.com,user=alice/Shiftline"));
+        assert!(gvfs_gd.is_cloud_synced);
+        assert_eq!(gvfs_gd.provider.as_deref(), Some("Google Drive"));
+
+        let gvfs_od = check_path(Path::new("/run/user/1000/gvfs/onedrive:host=contoso.com/Backups"));
+        assert!(gvfs_od.is_cloud_synced);
+        assert_eq!(gvfs_od.provider.as_deref(), Some("OneDrive"));
+
+        let pcloud = check_path(Path::new("/home/alice/pCloudDrive/Shiftline"));
+        assert!(pcloud.is_cloud_synced);
+
+        let local = check_path(Path::new("/home/alice/.local/share/Shiftline/backups"));
         assert!(!local.is_cloud_synced);
     }
 }

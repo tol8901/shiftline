@@ -38,9 +38,10 @@ import {
   UNASSIGNED_VALUE
 } from './domain/logic.js';
 import { playCompletionSound } from './media/audio.js';
-import { bridge, formatShortcut, isMacOS } from './platform/bridge.js';
+import { bridge, formatShortcut, isLinux, isMacOS } from './platform/bridge.js';
 
 const IS_MAC = isMacOS();
+const IS_LINUX = isLinux();
 const SC_PASTE = formatShortcut('V', IS_MAC);
 const SC_SEARCH = formatShortcut('F', IS_MAC);
 const SC_COMPLETE = formatShortcut('Enter', IS_MAC);
@@ -3211,6 +3212,8 @@ function focusTicketFromNotification(ticketId) {
 async function bootstrap() {
   if (IS_MAC) {
     document.documentElement.classList.add('platform-macos');
+  } else if (IS_LINUX) {
+    document.documentElement.classList.add('platform-linux');
   }
   const qaHint = document.getElementById('quick-add-hint');
   if (qaHint) qaHint.textContent = `Enter to add · ${SC_PASTE} anywhere to paste`;
@@ -3225,7 +3228,9 @@ async function bootstrap() {
       tag.textContent = 'Desktop';
       tag.title = IS_MAC
         ? 'Local-only macOS desktop storage (~/Library/Application Support/Shiftline)'
-        : 'Local-only Windows desktop storage (%LOCALAPPDATA%\\Shiftline)';
+        : IS_LINUX
+          ? 'Local-only Linux desktop storage (~/.local/share/Shiftline)'
+          : 'Local-only Windows desktop storage (%LOCALAPPDATA%\\Shiftline)';
     }
 
     // Listen for Win32 WM_POWERBROADCAST wake-from-sleep events (FR-SH3)

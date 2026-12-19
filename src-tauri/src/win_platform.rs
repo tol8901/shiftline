@@ -152,12 +152,21 @@ pub fn show_followup_notification(
     Ok(())
 }
 
-#[cfg(all(not(windows), not(target_os = "macos")))]
+#[cfg(all(unix, not(target_os = "macos")))]
 pub fn show_followup_notification(
     _window: &WebviewWindow,
-    _title: &str,
-    _body: &str,
+    title: &str,
+    body: &str,
 ) -> Result<(), String> {
+    // Uses standard desktop `notify-send` (libnotify on Ubuntu/Debian & RHEL/Fedora/Rocky/Alma).
+    // Arguments are passed directly via argv after `--` (zero shell interpolation, zero network).
+    std::process::Command::new("notify-send")
+        .arg("--app-name=Shiftline")
+        .arg("--")
+        .arg(title)
+        .arg(body)
+        .spawn()
+        .map_err(|e| format!("Failed to display Linux notification (is libnotify/notify-send installed?): {}", e))?;
     Ok(())
 }
 
@@ -254,9 +263,9 @@ pub fn install_power_resume_hook(window: &WebviewWindow) {
     }
 }
 
-/// On macOS, detects wake-from-sleep by comparing wall-clock (`SystemTime`) progress against
-/// monotonic (`Instant`, which pauses while a Mac is asleep) on a low-overhead background ticker.
-#[cfg(target_os = "macos")]
+/// On macOS and Linux, detects wake-from-sleep by comparing wall-clock (`SystemTime`) progress against
+/// monotonic (`Instant`, which pauses during OS suspend/sleep) on a low-overhead background ticker.
+#[cfg(unix)]
 pub fn install_power_resume_hook(window: &WebviewWindow) {
     let win = window.clone();
     std::thread::spawn(move || {
@@ -280,9 +289,6 @@ pub fn install_power_resume_hook(window: &WebviewWindow) {
         }
     });
 }
-
-#[cfg(all(not(windows), not(target_os = "macos")))]
-pub fn install_power_resume_hook(_window: &WebviewWindow) {}
 
 /// Opens a validated Shiftline directory in the OS file manager (FR-M4).
 pub fn open_folder_in_file_manager(dir: &Path) -> Result<(), String> {

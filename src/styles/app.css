@@ -1965,3 +1965,11 @@ html.platform-macos {
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
   --font-mono: 'SF Mono', ui-monospace, Menlo, monospace;
 }
+
+/* =====================================================================
+   Phase 4: Linux Native Typography (Ubuntu / GNOME Cantarell / Adwaita)
+   ===================================================================== */
+html.platform-linux {
+  --font-sans: 'Ubuntu', 'Cantarell', 'Adwaita Sans', 'Noto Sans', 'DejaVu Sans', system-ui, sans-serif;
+  --font-mono: 'Ubuntu Mono', 'DejaVu Sans Mono', 'JetBrains Mono', ui-monospace, monospace;
+}

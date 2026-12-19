@@ -32,17 +32,14 @@ Local Windows 11 notifications for follow-ups (`FR-T8`, click-to-focus/select ti
 
 Same codebase built as a Universal macOS `.dmg` (Apple Silicon + Intel) via GitHub Actions (`macos-latest`). Data in `~/Library/Application Support/Shiftline/`, native macOS menu bar (`Edit` clipboard support + Dock reopen), `⌘` shortcut labels & bindings, macOS `Library/CloudStorage` & iCloud Drive cloud-sync guard, wake-from-sleep detection, and local macOS follow-up notifications.
 
-### Phase 4: Android
+### Phase 4: Linux (Ubuntu & RHEL-based) — *Implemented (`v0.4.0`)*
 
-**Open decision: how data gets between phone and PC without leaving local devices.** Options:
+Same codebase packaged natively for Linux workstations:
+- **Ubuntu / Debian (`.deb`)** built on Ubuntu 22.04 LTS (`glibc 2.35`, WebKitGTK 4.1) for Ubuntu 22.04/24.04 LTS and Debian 12+.
+- **RHEL-based (`.rpm`)** built in Rocky Linux 9 (`glibc 2.34`, `webkit2gtk4.1`) for RHEL 9/10, Rocky Linux 9, AlmaLinux 9, and Fedora.
+- Data in `$XDG_DATA_HOME/Shiftline/` (`~/.local/share/Shiftline/`), atomic POSIX rename, `xdg-open` folder opener, `notify-send` local follow-up notifications, suspend/resume wake detector, and GNOME Online Accounts GVFS cloud-sync guard.
 
-| Option | How | Trade-off |
-|---|---|---|
-| A. Separate lists | The phone has its own independent list | Simplest; no transfer |
-| B. Manual file transfer | Export on the PC, copy over USB, import on the phone (replaces data) | Simple; one direction at a time |
-| C. Local network sync | PC and phone sync directly over the local Wi-Fi, paired by QR code | Most convenient; much more work; needs merge logic; check against company network policy |
-
-Recommendation: start with **B**, and treat the phone mainly as a viewer.
+*(Mobile platforms are intentionally out of scope — Shiftline is a workstation-only desktop app so customer ticket data never needs to leave the work computer.)*
 
 ## Technology
 
@@ -52,7 +49,7 @@ Recommendation: start with **B**, and treat the phone mainly as a viewer.
 |---|---|
 | Reuses the POC | The UI is HTML/CSS/JS, so the POC code carries over |
 | Small | Uses WebView2, which is built into Windows 11; installers are usually a few MB |
-| Cross-platform | Windows, macOS and Android from one codebase |
+| Cross-platform | Windows 11, macOS, and Linux (Ubuntu & RHEL-based) from one codebase |
 | Local-only is enforceable | No network access unless explicitly enabled; strict CSP; only the file-system plugin with access scoped to the app data folder |
 
 Front end: plain TypeScript or a light framework (e.g. Svelte or Preact). It should stay simple enough to be maintained without framework expertise.
@@ -61,10 +58,10 @@ Front end: plain TypeScript or a light framework (e.g. Svelte or Preact). It sho
 
 | Option | Why not first choice |
 |---|---|
-| WinUI 3 / WPF (.NET) | Best native Windows feel, but Windows-only: macOS and Android would need a rewrite |
-| .NET MAUI | One C# codebase, but weaker macOS support and the POC can't be reused |
+| WinUI 3 / WPF (.NET) | Best native Windows feel, but Windows-only: macOS and Linux would need a rewrite |
+| .NET MAUI | Weak Linux support and the POC can't be reused |
 | Electron | Mature, but 100 MB+ for a notepad, and it bundles a full browser engine that is harder to lock down |
-| Flutter | Strong on Android, but the POC can't be reused |
+| Flutter | Heavy runtime and the POC can't be reused |
 
 ## Risks
 
@@ -81,5 +78,4 @@ Front end: plain TypeScript or a light framework (e.g. Svelte or Preact). It sho
 1. **Usual shift start time** for the new-shift banner. Placeholder: 16:00.
 2. **Tab-separated grid rows:** which column is the header? See [PASTE-PARSING.md](PASTE-PARSING.md#open-question). Test with real Autotask copies.
 3. **Completed tickets:** keep until cleared manually, or auto-remove after N days by default?
-4. **Android data transfer:** option A, B or C (above).
-5. **Completion sound:** synthesise in code, or create or license a sound file?
+4. **Completion sound:** synthesise in code, or create or license a sound file? *(Web Audio synthesis accepted through v0.4.0.)*

@@ -17,7 +17,7 @@ import {
   reorderTicketInGroup,
   shouldShowNewShiftBanner
 } from '../src/domain/logic.js';
-import { formatShortcut, isMacOS } from '../src/platform/bridge.js';
+import { formatShortcut, isLinux, isMacOS } from '../src/platform/bridge.js';
 
 function assertEqual(actual, expected, msg) {
   if (actual !== expected) {
@@ -322,15 +322,19 @@ export function runFrontendTests() {
     assertEqual(afterReschedule.map(t => t.id).join(','), 't1', 're-armed notification fires at new follow-up time');
   });
 
-  test('Phase 3 macOS platform detection and Cmd vs Ctrl shortcut formatting', () => {
+  test('Phase 3/4 platform detection (macOS, Linux, Windows) and Cmd vs Ctrl shortcut formatting', () => {
     assertEqual(isMacOS({ platform: 'MacIntel' }), true, 'MacIntel detected as macOS');
     assertEqual(isMacOS({ userAgentData: { platform: 'macOS' } }), true, 'UA-CH macOS detected');
     assertEqual(isMacOS({ platform: 'Win32' }), false, 'Win32 not macOS');
 
+    assertEqual(isLinux({ platform: 'Linux x86_64' }), true, 'Linux x86_64 detected');
+    assertEqual(isLinux({ platform: 'Win32' }), false, 'Win32 not Linux');
+    assertEqual(isLinux({ platform: 'MacIntel' }), false, 'MacIntel not Linux');
+
     assertEqual(formatShortcut('V', true), '⌘V', 'macOS paste label');
     assertEqual(formatShortcut('Enter', true), '⌘Enter', 'macOS complete label');
-    assertEqual(formatShortcut('V', false), 'Ctrl+V', 'Windows paste label');
-    assertEqual(formatShortcut('Enter', false), 'Ctrl+Enter', 'Windows complete label');
+    assertEqual(formatShortcut('V', false), 'Ctrl+V', 'Windows/Linux paste label');
+    assertEqual(formatShortcut('Enter', false), 'Ctrl+Enter', 'Windows/Linux complete label');
   });
 
   const passed = results.filter(r => r.pass).length;

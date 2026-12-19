@@ -2,13 +2,15 @@
 
 > A local-only, PSA-agnostic shift notepad for MSP engineers.
 
-## Download (Windows 11 & macOS)
+## Download (Windows 11, macOS & Linux)
 
-- **Windows 11:** **[Download Shiftline_0.3.0_x64-setup.exe](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.3.0_x64-setup.exe)** *(Windows 11 x64 · ~1.2 MB · per-user installer, no admin rights required)*
-- **macOS (Apple Silicon & Intel):** **[Download Shiftline_0.3.0_universal.dmg](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.3.0_universal.dmg)** *(macOS 12+ Universal · drag `Shiftline.app` to Applications)*
+- **Windows 11:** **[Download Shiftline_0.4.0_x64-setup.exe](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.4.0_x64-setup.exe)** *(Windows 11 x64 · ~1.2 MB · per-user installer, no admin rights required)*
+- **macOS (Apple Silicon & Intel):** **[Download Shiftline_0.4.0_universal.dmg](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.4.0_universal.dmg)** *(macOS 12+ Universal · drag `Shiftline.app` to Applications)*
+- **Linux — Ubuntu / Debian:** **[Download Shiftline_0.4.0_amd64.deb](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.4.0_amd64.deb)** *(Ubuntu 22.04 / 24.04 LTS, Debian 12+ · `sudo apt install ./Shiftline_0.4.0_amd64.deb`)*
+- **Linux — RHEL / Rocky / Alma / Fedora:** **[Download Shiftline-0.4.0-1.x86_64.rpm](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline-0.4.0-1.x86_64.rpm)** *(RHEL 9/10, Rocky Linux 9, AlmaLinux 9, Fedora · `sudo dnf install ./Shiftline-0.4.0-1.x86_64.rpm`)*
 - Browse all builds, standalone portable `shiftline.exe`, and `SHA256SUMS.txt` on the **[GitHub Releases page](https://github.com/tol8901/shiftline/releases/latest)**.
 
-> **Privacy & IT note:** Shiftline stores all ticket data locally (`%LOCALAPPDATA%\Shiftline\data.json` on Windows, `~/Library/Application Support/Shiftline/data.json` on macOS) and makes zero network connections. See [IT-SECURITY-SHEET.md](docs/IT-SECURITY-SHEET.md) for IT review details.
+> **Privacy & IT note:** Shiftline stores all ticket data locally (`%LOCALAPPDATA%\Shiftline\data.json` on Windows, `~/Library/Application Support/Shiftline/data.json` on macOS, `~/.local/share/Shiftline/data.json` on Linux) and makes zero network connections. See [IT-SECURITY-SHEET.md](docs/IT-SECURITY-SHEET.md) for IT review details.
 >
 > **macOS first-launch note (unsigned build):** If macOS Gatekeeper warns that the developer cannot be verified, right-click `Shiftline.app` → **Open** (or run `xattr -dr com.apple.quarantine /Applications/Shiftline.app`).
 
@@ -38,6 +40,7 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 - No cloud storage, sync, accounts, telemetry or online services of any kind.
 - No ticket history or audit log; the app keeps **current state only**.
 - No multi-user or team features.
+- No mobile platforms (workstation desktop only — keeps all customer data strictly on the work computer with zero sync).
 - No sub-levels under customers (sites, projects). The structure is **Customer → Tickets** only.
 
 ## Target platforms
@@ -47,7 +50,7 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 | 0 | HTML proof of concept (runs locally in Edge/Chrome) | Accepted ([poc/index.html](poc/index.html)) |
 | 1 | Windows 11 desktop | Implemented ([src/](src/), [src-tauri/](src-tauri/)) |
 | 2 | macOS (Apple Silicon & Intel) | Implemented ([src/](src/), [src-tauri/](src-tauri/)) |
-| 3 | Android | Later; data-transfer approach still open |
+| 3 | Linux (Ubuntu/Debian `.deb` & RHEL/Rocky/Alma/Fedora `.rpm`) | Implemented ([src/](src/), [src-tauri/](src-tauri/)) |
 
 ## Documents
 

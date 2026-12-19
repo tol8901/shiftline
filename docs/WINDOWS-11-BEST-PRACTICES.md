@@ -41,7 +41,7 @@ shiftline/
 
 ### Key migration principles
 
-1. **Preserve the `StorageAdapter` boundary:** Keep all parser, domain, shift, and UI logic independent of Tauri APIs by injecting a small async adapter (`loadState`, `saveState`, `createBackup`, `exportData`, `importData`, `openDataFolder`, `checkCloudSyncPath`). This lets frontend tests run fast without launching a desktop window and keeps macOS/Android portability intact.
+1. **Preserve the `StorageAdapter` boundary:** Keep all parser, domain, shift, and UI logic independent of Tauri APIs by injecting a small async adapter (`loadState`, `saveState`, `createBackup`, `exportData`, `importData`, `openDataFolder`, `checkCloudSyncPath`). This lets frontend tests run fast without launching a desktop window and keeps macOS/Linux portability intact.
 2. **Keep the frontend lean:** Plain TypeScript + Vite (or zero-framework ES modules) matches the maintainability goal in [ROADMAP.md](ROADMAP.md#technology) and preserves the `< 2 s` startup budget (NFR-P2).
 3. **Carry over POC data seamlessly:** The JSON schema (`schemaVersion: 1`) in [DATA-MODEL.md](DATA-MODEL.md) is identical between POC and MVP; users can export `shiftline-export-YYYY-MM-DD.json` from `poc/index.html` and import it directly into the Windows 11 app on day one.
 

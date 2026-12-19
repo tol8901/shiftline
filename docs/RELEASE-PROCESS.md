@@ -75,14 +75,18 @@ Get-FileHash src-tauri\target\release\shiftline.exe, src-tauri\target\release\bu
 
 Windows 11 **Smart App Control** or enterprise **WDAC / AppLocker** can block freshly compiled unsigned Rust build scripts (`src-tauri\target\debug\build\…\build_script_build.exe`). Build on a machine where Smart App Control is disabled or covered by an approved WDAC developer/Dev Drive policy (or on a CI `windows-latest` runner), and Authenticode-sign release binaries before running them on locked-down machines.
 
-## Cross-platform CI & macOS releases (GitHub Actions)
+## Cross-platform CI & releases (Windows, macOS & Linux — GitHub Actions)
 
-Shiftline includes two GitHub Actions workflows:
+Shiftline includes GitHub Actions workflows optimized for free-tier runner usage (`concurrency` cancellation, `paths-ignore` for doc-only changes, and Rust dependency caching):
 
-- **CI (`.github/workflows/ci.yml`):** Runs `cargo test --locked` on both `windows-latest` and `macos-latest`, plus `tests/run-frontend-tests.ps1` (unit + live-DOM E2E suite) on Windows.
-- **Release (`.github/workflows/release.yml`):** Triggered by pushing a `v*` tag (e.g. `git tag v0.3.0 && git push origin v0.3.0`) or manually via **Actions → Release (Windows + macOS) → Run workflow**:
+- **CI (`.github/workflows/ci.yml`):**
+  - Runs `cargo test --locked` on Linux (`ubuntu-22.04`) and Windows (`windows-latest`), plus `tests/run-frontend-tests.ps1` (unit + live-DOM E2E suite) on Windows.
+  - Runs `test-macos` (`macos-latest`) on pull requests and manual `workflow_dispatch` (conserving 10× macOS runner minutes on routine commits).
+- **Release (`.github/workflows/release.yml`):** Triggered by pushing a `v*` tag (e.g. `git tag v0.4.0 && git push origin v0.4.0`) or manually via **Actions → Release → Run workflow**:
   - Builds Windows 11 `Shiftline_<ver>_x64-setup.exe` + portable `shiftline.exe` on `windows-latest`.
   - Builds macOS Universal `Shiftline_<ver>_universal.dmg` (`aarch64-apple-darwin` + `x86_64-apple-darwin`) on `macos-latest`.
+  - Builds Ubuntu/Debian `Shiftline_<ver>_amd64.deb` on `ubuntu-22.04` (glibc 2.35) and runs a live Xvfb headless smoke test + screenshot.
+  - Builds RHEL/Rocky/Alma/Fedora `Shiftline-<ver>-1.x86_64.rpm` inside a `rockylinux:9` container (glibc 2.34) and verifies RPM installation.
   - Generates a unified `SHA256SUMS.txt` and publishes all assets to the GitHub Release automatically.
   - Optional macOS signing & notarization activates automatically if `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, and `APPLE_TEAM_ID` repository secrets are configured.
 
