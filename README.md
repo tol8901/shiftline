@@ -4,10 +4,10 @@
 
 ## Download (Windows 11, macOS & Linux)
 
-- **Windows 11:** **[Download Shiftline_0.4.0_x64-setup.exe](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.4.0_x64-setup.exe)** *(Windows 11 x64 · ~1.2 MB · per-user installer, no admin rights required)*
-- **macOS (Apple Silicon & Intel):** **[Download Shiftline_0.4.0_universal.dmg](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.4.0_universal.dmg)** *(macOS 12+ Universal · drag `Shiftline.app` to Applications)*
-- **Linux — Ubuntu / Debian:** **[Download Shiftline_0.4.0_amd64.deb](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.4.0_amd64.deb)** *(Ubuntu 22.04 / 24.04 LTS, Debian 12+ · `sudo apt install ./Shiftline_0.4.0_amd64.deb`)*
-- **Linux — RHEL / Rocky / Alma / Fedora:** **[Download Shiftline-0.4.0-1.x86_64.rpm](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline-0.4.0-1.x86_64.rpm)** *(RHEL 10, Rocky Linux 10, AlmaLinux 10, Fedora 40+ · requires WebKitGTK 4.1 · `sudo dnf install ./Shiftline-0.4.0-1.x86_64.rpm`)*
+- **Windows 11:** **[Download Shiftline_0.5.0_x64-setup.exe](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.5.0_x64-setup.exe)** *(Windows 11 x64 · per-user installer, no admin rights required)*
+- **macOS (Apple Silicon & Intel):** **[Download Shiftline_0.5.0_universal.dmg](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.5.0_universal.dmg)** *(macOS 12+ Universal · drag `Shiftline.app` to Applications)*
+- **Linux — Ubuntu / Debian:** **[Download Shiftline_0.5.0_amd64.deb](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.5.0_amd64.deb)** *(Ubuntu 22.04 / 24.04 LTS, Debian 12+ · `sudo apt install ./Shiftline_0.5.0_amd64.deb`)*
+- **Linux — RHEL / Rocky / Alma / Fedora:** **[Download Shiftline-0.5.0-1.x86_64.rpm](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline-0.5.0-1.x86_64.rpm)** *(RHEL 10, Rocky Linux 10, AlmaLinux 10, Fedora 40+ · requires WebKitGTK 4.1 · `sudo dnf install ./Shiftline-0.5.0-1.x86_64.rpm`)*
 - Browse all builds, standalone portable `shiftline.exe`, and `SHA256SUMS.txt` on the **[GitHub Releases page](https://github.com/tol8901/shiftline/releases/latest)**.
 
 > **Privacy & IT note:** Shiftline stores all ticket data locally (`%LOCALAPPDATA%\Shiftline\data.json` on Windows, `~/Library/Application Support/Shiftline/data.json` on macOS, `~/.local/share/Shiftline/data.json` on Linux) and makes zero network connections. See [IT-SECURITY-SHEET.md](docs/IT-SECURITY-SHEET.md) for IT review details.
