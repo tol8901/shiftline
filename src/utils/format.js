@@ -32,11 +32,19 @@ export function toDatetimeLocalValue(isoStr) {
   );
 }
 
+let fallbackIdCounter = 0;
+
 export function generateId(prefix) {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  return (prefix || 'id') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buf = new Uint32Array(2);
+    crypto.getRandomValues(buf);
+    return `${prefix || 'id'}-${Date.now().toString(36)}-${buf[0].toString(36)}${buf[1].toString(36)}`;
+  }
+  fallbackIdCounter += 1;
+  return `${prefix || 'id'}-${Date.now().toString(36)}-${fallbackIdCounter.toString(36)}`;
 }
 
 export function formatShiftStart(isoStr) {

@@ -521,4 +521,4 @@ async function runE2E() {
   document.title = failed === 0 ? 'PASS - Shiftline E2E Tests' : 'FAIL - Shiftline E2E Tests';
 }
 
-runE2E();
+void runE2E();

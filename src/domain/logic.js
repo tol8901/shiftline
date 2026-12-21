@@ -50,8 +50,8 @@ export function normalizeLoadedState(raw) {
   const tabHeaderColumns = {};
   if (rawTabCols && typeof rawTabCols === 'object' && !Array.isArray(rawTabCols)) {
     for (const [k, v] of Object.entries(rawTabCols)) {
-      const colCount = parseInt(k, 10);
-      const colIdx = typeof v === 'number' ? Math.floor(v) : parseInt(v, 10);
+      const colCount = Number.parseInt(k, 10);
+      const colIdx = typeof v === 'number' ? Math.floor(v) : Number.parseInt(v, 10);
       if (!Number.isNaN(colCount) && colCount >= 2 && !Number.isNaN(colIdx) && colIdx >= 0 && colIdx < colCount) {
         tabHeaderColumns[String(colCount)] = colIdx;
       }
