@@ -29,6 +29,7 @@
   "bundle": {
     "active": true,
     "category": "Utility",
+    "license": "MIT",
     "shortDescription": "Local-only, PSA-agnostic shift notepad for MSP engineers",
     "longDescription": "Shiftline is a strictly local-only desktop shift notepad for MSP engineers to track open tickets grouped by customer, status, checked-this-shift markers, and next actions with zero network connections.",
     "targets": ["nsis", "dmg", "app", "deb", "rpm"],
