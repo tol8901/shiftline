@@ -27,8 +27,33 @@ permissions:
   contents: read
 
 jobs:
+  sonarqube-gate:
+    name: SonarQube Quality Gate (Pre-Release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: SonarQube Cloud Scan
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        with:
+          args: >
+            -Dsonar.projectVersion=${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      - name: SonarQube Quality Gate Check
+        uses: SonarSource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1
+        with:
+          pollingTimeoutSec: 300
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
   build-windows:
     name: Build Windows 11 (x64 NSIS + portable)
+    needs: [sonarqube-gate]
     if: github.event_name != 'workflow_dispatch' || inputs.only_target == 'all'
     runs-on: windows-latest
     timeout-minutes: 25
@@ -62,6 +87,7 @@ jobs:
 
   build-macos:
     name: Build macOS (Universal DMG — Apple Silicon + Intel)
+    needs: [sonarqube-gate]
     if: github.event_name != 'workflow_dispatch' || inputs.only_target == 'all'
     runs-on: macos-latest
     timeout-minutes: 25
@@ -102,6 +128,7 @@ jobs:
 
   build-linux-deb:
     name: Build Linux Ubuntu/Debian (.deb) + Live Smoke Test
+    needs: [sonarqube-gate]
     if: github.event_name != 'workflow_dispatch' || inputs.only_target == 'all'
     runs-on: ubuntu-22.04
     timeout-minutes: 25
@@ -208,6 +235,7 @@ jobs:
 
   build-linux-rpm:
     name: Build Linux RHEL 10 / Rocky 10 / Alma 10 / Fedora (.rpm)
+    needs: [sonarqube-gate]
     if: github.event_name != 'workflow_dispatch' || inputs.only_target == 'all' || inputs.only_target == 'linux-rpm'
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -270,7 +298,7 @@ jobs:
     permissions:
       contents: write
     if: github.event_name != 'workflow_dispatch' || inputs.only_target == 'all'
-    needs: [build-windows, build-macos, build-linux-deb, build-linux-rpm]
+    needs: [sonarqube-gate, build-windows, build-macos, build-linux-deb, build-linux-rpm]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
