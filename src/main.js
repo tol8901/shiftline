@@ -180,7 +180,7 @@ function applyTheme() {
   } else {
     document.documentElement.removeAttribute('data-theme');
   }
-  bridge.setWindowTheme(t);
+  void bridge.setWindowTheme(t);
 }
 
 /* ===================================================================
@@ -487,7 +487,7 @@ function startNewShift(skipConfirm = false) {
         showToast(`Shift started, but automatic backup failed: ${err?.message || err}`);
       });
       // Optional Scheduled Backup cadence: "On New Shift" (strictly passive on error)
-      runPassiveScheduledBackupCheck('new_shift');
+      void runPassiveScheduledBackupCheck('new_shift');
     }
     showToast('New shift started');
   };
@@ -2949,10 +2949,10 @@ function openDecryptRestoreDialog(picked) {
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      submit();
+      void submit();
     }
   });
-  unlockBtn.addEventListener('click', submit);
+  unlockBtn.addEventListener('click', () => { void submit(); });
 
   right.appendChild(cancelBtn);
   right.appendChild(unlockBtn);
@@ -3210,7 +3210,7 @@ document.addEventListener('keydown', (e) => {
       const t = state.tickets.find(x => x.id === ui.selectedTicketId);
       if (t) {
         e.preventDefault();
-        copyToClipboard(t.number).then(() => showToast(`Copied ${t.number}`));
+        void copyToClipboard(t.number).then(() => showToast(`Copied ${t.number}`)).catch(() => {});
       }
     }
   } else if (lower === 'm') {
@@ -3345,7 +3345,7 @@ function initEvents() {
   });
 
   document.getElementById('paste-tab-col-select').addEventListener('change', (e) => {
-    const colIdx = parseInt(e.target.value, 10);
+    const colIdx = Number.parseInt(e.target.value, 10);
     if (ui.pasteTabColCount && !Number.isNaN(colIdx) && colIdx >= 0) {
       if (!state.settings.tabHeaderColumns || typeof state.settings.tabHeaderColumns !== 'object') {
         state.settings.tabHeaderColumns = {};
@@ -3429,7 +3429,7 @@ function initEvents() {
   });
 
   document.getElementById('setting-auto-remove-days').addEventListener('change', (e) => {
-    const val = parseInt(e.target.value, 10);
+    const val = Number.parseInt(e.target.value, 10);
     state.settings.autoRemoveCompletedDays = (!Number.isNaN(val) && val > 0) ? val : null;
     e.target.value = state.settings.autoRemoveCompletedDays || '';
     saveState(true);
@@ -3484,7 +3484,7 @@ function initEvents() {
       const applyFolder = () => {
         state.settings.backupFolder = res.path;
         saveState(true);
-        refreshDesktopStorageUI();
+        void refreshDesktopStorageUI();
         showToast('Backup folder updated');
       };
 
@@ -3508,7 +3508,7 @@ function initEvents() {
   document.getElementById('btn-reset-backup-folder').addEventListener('click', () => {
     state.settings.backupFolder = '';
     saveState(true);
-    refreshDesktopStorageUI();
+    void refreshDesktopStorageUI();
     showToast('Backup folder reset to local default');
   });
 
@@ -3708,7 +3708,7 @@ function initEvents() {
 
   // Periodic 60-minute change-aware overdue scheduled backup check
   setInterval(() => {
-    runPassiveScheduledBackupCheck('periodic');
+    void runPassiveScheduledBackupCheck('periodic');
   }, 60 * 60 * 1000);
 
   // Re-evaluate new-shift banner on tab visibility restore
@@ -3725,7 +3725,7 @@ function initEvents() {
     if (typeof mq.addEventListener === 'function') {
       mq.addEventListener('change', () => {
         if ((state.settings.theme || 'system') === 'system') {
-          bridge.setWindowTheme('system');
+          void bridge.setWindowTheme('system');
         }
       });
     }
@@ -3742,12 +3742,12 @@ function checkAndNotifyDueFollowUps() {
     const cust = getCustomerName(state, t.customerId);
     const title = `Follow-up due: ${t.number}`;
     const body = `${cust} — ${t.header || '(no title)'}${t.nextAction ? `\n→ ${t.nextAction.split(/\r?\n/)[0]}` : ''}`;
-    bridge.sendFollowUpNotification(t.id, title, body);
+    void bridge.sendFollowUpNotification(t.id, title, body);
   } else {
     const first = newlyDue[0];
     const title = `${newlyDue.length} follow-ups are due`;
     const body = newlyDue.slice(0, 3).map(t => `${t.number} — ${t.header || '(no title)'}`).join('\n');
-    bridge.sendFollowUpNotification(first.id, title, body);
+    void bridge.sendFollowUpNotification(first.id, title, body);
   }
 }
 
@@ -3813,7 +3813,7 @@ async function bootstrap() {
       renderTopBarAndBanner();
       renderSidebar();
       checkAndNotifyDueFollowUps();
-      runPassiveScheduledBackupCheck('periodic');
+      void runPassiveScheduledBackupCheck('periodic');
       if (ui.activeView === 'followup') renderTicketList();
     });
 
@@ -3839,7 +3839,7 @@ async function bootstrap() {
           ]);
         } catch (_) {}
       }
-      bridge.confirmCloseWindow(toFlush);
+      await bridge.confirmCloseWindow(toFlush);
     });
   }
 
@@ -3868,7 +3868,7 @@ async function bootstrap() {
           updatePassiveBackupIndicator(info?.config);
         })
         .catch(() => {});
-      runPassiveScheduledBackupCheck('startup');
+      void runPassiveScheduledBackupCheck('startup');
     }
   }
 
@@ -3876,4 +3876,4 @@ async function bootstrap() {
   await bridge.showMainWindow();
 }
 
-bootstrap();
+void bootstrap();

@@ -142,11 +142,10 @@ export const bridge = {
     }
     const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
     const bytes = new Uint8Array(16);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-      crypto.getRandomValues(bytes);
-    } else {
-      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    if (typeof crypto === 'undefined' || typeof crypto.getRandomValues !== 'function') {
+      throw new Error('Secure cryptographic random generator is unavailable in this environment.');
     }
+    crypto.getRandomValues(bytes);
     let out = 'SHFT';
     for (let i = 0; i < bytes.length; i++) {
       if (i % 4 === 0) out += '-';

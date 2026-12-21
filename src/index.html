@@ -137,6 +137,7 @@
           <textarea
             id="paste-raw-input"
             class="paste-raw-input"
+            aria-label="Raw pasted ticket lines"
             placeholder="Paste one or more ticket lines here (Ctrl+V)…"
           ></textarea>
         </div>
@@ -203,14 +204,14 @@
           <div class="settings-section-title">Shift &amp; Appearance</div>
           <div class="settings-row">
             <div class="settings-row-info">
-              <span class="settings-row-label">Usual shift start time</span>
+              <label class="settings-row-label" for="setting-shift-start">Usual shift start time</label>
               <span class="settings-row-desc">Prompts to start a new shift on a new day at or after this time</span>
             </div>
             <input id="setting-shift-start" class="field-control" type="time" style="width: 116px;">
           </div>
           <div class="settings-row">
             <div class="settings-row-info">
-              <span class="settings-row-label">Theme</span>
+              <label class="settings-row-label" for="setting-theme">Theme</label>
               <span class="settings-row-desc">Follows system light/dark theme by default</span>
             </div>
             <select id="setting-theme" class="field-select" style="width: 130px;">
@@ -231,7 +232,7 @@
           </div>
           <div class="settings-row">
             <div class="settings-row-info">
-              <span class="settings-row-label">Customer order</span>
+              <label class="settings-row-label" for="setting-customer-sort">Customer order</label>
               <span class="settings-row-desc">Sort customers alphabetically, or drag customers in the sidebar for manual order</span>
             </div>
             <select id="setting-customer-sort" class="field-select" style="width: 150px;">
@@ -251,7 +252,7 @@
           </div>
           <div class="settings-row">
             <div class="settings-row-info">
-              <span class="settings-row-label">Auto-remove completed tickets</span>
+              <label class="settings-row-label" for="setting-auto-remove-days">Auto-remove completed tickets</label>
               <span class="settings-row-desc">Delete completed tickets older than N days (leave blank to disable)</span>
             </div>
             <input id="setting-auto-remove-days" class="field-control" type="number" min="1" max="3650" placeholder="Off" style="width: 96px;">
@@ -264,7 +265,7 @@
           <span class="settings-row-desc">Regex with named group <code>(?&lt;number&gt;…)</code> and optional <code>(?&lt;header&gt;…)</code>. Applied before built-in rules.</span>
           <div id="pattern-list" class="pattern-list"></div>
           <div style="display:flex; gap:6px;">
-            <input id="pattern-new-input" class="field-control" type="text" placeholder="^(?<number>[A-Z]{2,5}-\d+)\s*[:\-–]\s*(?<header>.*)$" style="font-family:var(--font-mono); font-size:12px;">
+            <input id="pattern-new-input" class="field-control" type="text" aria-label="New custom regex pattern" placeholder="^(?<number>[A-Z]{2,5}-\d+)\s*[:\-–]\s*(?<header>.*)$" style="font-family:var(--font-mono); font-size:12px;">
             <button id="btn-add-pattern" class="btn btn-sm" type="button">Add</button>
           </div>
           <span id="pattern-error" style="font-size:12px; color:var(--status-action); display:none;"></span>
@@ -316,7 +317,7 @@
             <button id="btn-export-json" class="btn btn-sm btn-primary" type="button">Export backup…</button>
             <button id="btn-import-json" class="btn btn-sm" type="button">Restore from backup…</button>
             <button id="btn-load-sample" class="btn btn-sm" type="button" style="margin-left:auto;">Load demo data</button>
-            <input id="file-import-json" type="file" accept=".slbak,.json,application/json" style="display:none;">
+            <input id="file-import-json" type="file" accept=".slbak,.json,application/json" aria-label="Select backup file to restore" style="display:none;">
           </div>
 
           <!-- Scheduled Portable Backups (Encrypted .slbak / Unencrypted .json) -->

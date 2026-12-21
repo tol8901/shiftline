@@ -9,11 +9,16 @@ export function normalizeNumberKey(num) {
   return String(num).trim().replace(/^#/, '').toUpperCase();
 }
 
+const TRAILING_TOKEN_PUNCT = ']):,;-|';
+
 export function extractTokenNumber(rawToken) {
   if (!rawToken) return null;
-  const cleaned = rawToken
-    .replace(/^[#[(]+/, '')
-    .replace(/[\]):,;|-]+$/, '');
+  let cleaned = rawToken.replace(/^[#[(]+/, '');
+  let end = cleaned.length;
+  while (end > 0 && TRAILING_TOKEN_PUNCT.includes(cleaned[end - 1])) {
+    end -= 1;
+  }
+  cleaned = cleaned.slice(0, end);
 
   if (cleaned.length < 3) return null;
   if (!/\d/.test(cleaned)) return null;
