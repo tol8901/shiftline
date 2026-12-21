@@ -184,11 +184,13 @@ mod tests {
     #[test]
     fn config_round_trips_on_disk() {
         let dir = TempDir::new().unwrap();
-        let mut cfg = BackupConfig::default();
-        cfg.enabled = true;
-        cfg.destination_dir = dir.path().to_string_lossy().to_string();
-        cfg.cadence = BackupCadence::Daily;
-        cfg.mode = BackupMode::Unencrypted;
+        let cfg = BackupConfig {
+            enabled: true,
+            destination_dir: dir.path().to_string_lossy().to_string(),
+            cadence: BackupCadence::Daily,
+            mode: BackupMode::Unencrypted,
+            ..Default::default()
+        };
         save_backup_config(dir.path(), &cfg).unwrap();
 
         let loaded = load_backup_config(dir.path());
