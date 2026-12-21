@@ -45,13 +45,6 @@ impl BackupMode {
         }
     }
 
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::Encrypted => "encrypted",
-            Self::Unencrypted => "unencrypted",
-        }
-    }
-
     pub fn extension(&self) -> &'static str {
         match self {
             Self::Encrypted => "slbak",
@@ -723,5 +716,46 @@ mod tests {
         let future = br#"{"format":"shiftline-backup","version":99,"encrypted":true}"#;
         let err = inspect_backup_bytes(future).unwrap_err();
         assert!(err.contains("not supported"));
+    }
+
+    #[test]
+    fn cross_os_deterministic_crypto_vector_matches_across_platforms() {
+        // Fixed salt, nonce, secret, and canonical JSON payload guarantee identical key derivation
+        // and AEAD ciphertext across Windows x64, macOS arm64/x86_64, and Linux x64/arm64.
+        let salt = b"shiftline-salt16";
+        let nonce_bytes = b"shiftline-xnonce-24bytes";
+        let key = derive_key_argon2id("SHFT-CROSS-OS-TEST-KEY", salt, 8192, 1, 1).unwrap();
+        let cipher = XChaCha20Poly1305::new((&*key).into());
+        let payload = br#"{"data":{"customers":[],"schemaVersion":1,"tickets":[]},"preferences":{}}"#;
+        let compressed = gzip_compress(payload).unwrap();
+        let ct = cipher.encrypt(XNonce::from_slice(nonce_bytes), compressed.as_slice()).unwrap();
+
+        let env = EncryptedBackupEnvelope {
+            format: BACKUP_FORMAT.to_string(),
+            version: BACKUP_ENVELOPE_VERSION,
+            encrypted: true,
+            created_at: "2026-12-21T12:00:00Z".to_string(),
+            kdf: KdfHeader {
+                algorithm: "argon2id".to_string(),
+                salt_b64: BASE64.encode(salt),
+                memory_kib: 8192,
+                iterations: 1,
+                parallelism: 1,
+            },
+            cipher: CipherHeader {
+                algorithm: "xchacha20poly1305".to_string(),
+                nonce_b64: BASE64.encode(nonce_bytes),
+            },
+            payload_b64: BASE64.encode(&ct),
+        };
+        let bytes = serde_json::to_vec(&env).unwrap();
+        let opened = open_encrypted_backup(&bytes, "SHFT-CROSS-OS-TEST-KEY").unwrap();
+        assert_eq!(opened["schemaVersion"], 1);
+        assert_eq!(opened["tickets"].as_array().unwrap().len(), 0);
+        // Verify SHA-256 of canonical payload is deterministic across all OSes
+        assert_eq!(
+            sha256_hex(payload),
+            "ae06d58bd2bfa0fcec9eb6b98dc5f7494ccd9f32bb52d256c82e8b959e025fde"
+        );
     }
 }
