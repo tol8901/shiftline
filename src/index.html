@@ -312,10 +312,10 @@
           </div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
-            <button id="btn-export-json" class="btn btn-sm" type="button">Export JSON…</button>
-            <button id="btn-import-json" class="btn btn-sm" type="button">Import JSON…</button>
+            <button id="btn-export-json" class="btn btn-sm btn-primary" type="button">Export backup…</button>
+            <button id="btn-import-json" class="btn btn-sm" type="button">Restore from backup…</button>
             <button id="btn-load-sample" class="btn btn-sm" type="button" style="margin-left:auto;">Load demo data</button>
-            <input id="file-import-json" type="file" accept=".json,application/json" style="display:none;">
+            <input id="file-import-json" type="file" accept=".slbak,.json,application/json" style="display:none;">
           </div>
         </div>
       </div>
@@ -323,6 +323,92 @@
         <span id="settings-version-label" style="font-size:12px; color:var(--text-muted);">Shiftline v0.4.0 · Schema v1</span>
         <div class="modal-footer-right">
           <button class="btn btn-primary" data-close-modal="modal-settings" type="button">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EXPORT BACKUP MODAL ==================== -->
+  <div id="modal-export-backup" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-export-backup-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-export-backup-title" class="modal-title">Export Backup</h2>
+        <button class="mini-icon-btn" data-close-modal="modal-export-backup" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <span class="field-label">Backup format</span>
+          <div class="format-choice-grid" role="radiogroup" aria-label="Backup format">
+            <label class="format-choice-card" id="export-choice-encrypted-card">
+              <input id="export-mode-encrypted" type="radio" name="export-backup-mode" value="encrypted" checked>
+              <div class="format-choice-body">
+                <div class="format-choice-head">
+                  <strong>🔒 Encrypted (<code>.slbak</code>)</strong>
+                  <span class="recommended-badge">Recommended</span>
+                </div>
+                <span class="settings-row-desc">Authenticated encryption (Argon2id + XChaCha20-Poly1305). Safe for cloud-synced folders and shared drives.</span>
+              </div>
+            </label>
+            <label class="format-choice-card" id="export-choice-unencrypted-card">
+              <input id="export-mode-unencrypted" type="radio" name="export-backup-mode" value="unencrypted">
+              <div class="format-choice-body">
+                <div class="format-choice-head">
+                  <strong>📄 Unencrypted (<code>.json</code>)</strong>
+                </div>
+                <span class="settings-row-desc">Plain readable JSON with SHA-256 integrity check. No passphrase required.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="export-plaintext-warning" class="cloud-warning" style="display:none;" role="alert">
+          <strong>⚠ Plaintext backup warning:</strong> Unencrypted <code>.json</code> files contain customer names, ticket numbers, hostnames, and notes in plain text. Anyone with access to the destination folder or cloud sync account can read this data. Use only on already-encrypted drives or trusted private storage.
+        </div>
+
+        <div id="export-secret-panel" class="storage-box">
+          <div class="secret-mode-tabs">
+            <label class="secret-tab-opt">
+              <input id="export-secret-type-passphrase" type="radio" name="export-secret-type" value="passphrase" checked>
+              <span>Choose passphrase</span>
+            </label>
+            <label class="secret-tab-opt">
+              <input id="export-secret-type-recovery" type="radio" name="export-secret-type" value="recovery">
+              <span>Generate Recovery Key</span>
+            </label>
+          </div>
+
+          <div id="export-passphrase-fields" class="field-group" style="gap:8px;">
+            <div class="field-group">
+              <label class="field-label" for="export-passphrase">Passphrase</label>
+              <input id="export-passphrase" class="field-control" type="password" placeholder="Enter a strong passphrase…" autocomplete="new-password">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="export-passphrase-confirm">Confirm passphrase</label>
+              <input id="export-passphrase-confirm" class="field-control" type="password" placeholder="Re-enter passphrase…" autocomplete="new-password">
+            </div>
+          </div>
+
+          <div id="export-recovery-fields" class="field-group" style="display:none; gap:8px;">
+            <label class="field-label" for="export-recovery-key">Generated Recovery Key</label>
+            <div class="path-row">
+              <input id="export-recovery-key" class="field-control recovery-key-input" type="text" readonly>
+              <button id="btn-copy-export-key" class="btn btn-sm" type="button">Copy</button>
+              <button id="btn-regen-export-key" class="btn btn-sm" type="button">New key</button>
+            </div>
+          </div>
+
+          <span class="settings-row-desc">
+            Store this passphrase or Recovery Key in your password manager. Shiftline is 100% offline and cannot recover lost secrets.
+          </span>
+        </div>
+
+        <div id="export-backup-error" class="form-error-text" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="settings-row-desc">Portable across Windows, macOS &amp; Linux · Zero network</span>
+        <div class="modal-footer-right">
+          <button class="btn" data-close-modal="modal-export-backup" type="button">Cancel</button>
+          <button id="btn-export-backup-submit" class="btn btn-primary" type="button">Export backup…</button>
         </div>
       </div>
     </div>

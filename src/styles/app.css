@@ -1973,3 +1973,117 @@ html.platform-linux {
   --font-sans: 'Ubuntu', 'Cantarell', 'Adwaita Sans', 'Noto Sans', 'DejaVu Sans', system-ui, sans-serif;
   --font-mono: 'Ubuntu Mono', 'DejaVu Sans Mono', 'JetBrains Mono', ui-monospace, monospace;
 }
+
+/* =====================================================================
+   Local Backup & Restore (Encrypted .slbak & Unencrypted .json)
+   ===================================================================== */
+.format-choice-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.format-choice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-input);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.format-choice-card:hover {
+  background: var(--bg-hover);
+}
+
+.format-choice-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.format-choice-card input[type="radio"] {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.format-choice-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.format-choice-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+}
+
+.recommended-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--checked-bg);
+  color: var(--checked-color);
+}
+
+.secret-mode-tabs {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.secret-tab-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.recovery-key-input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.form-error-text {
+  font-size: 12.5px;
+  color: var(--status-action);
+  font-weight: 500;
+}
+
+.info-banner {
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  background: var(--banner-bg);
+  border: 1px solid var(--banner-border);
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.settings-alert-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--status-waiting);
+  margin-left: auto;
+  flex-shrink: 0;
+  display: none;
+}
+
+.settings-alert-dot.visible {
+  display: inline-block;
+}

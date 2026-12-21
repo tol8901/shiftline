@@ -1002,9 +1002,24 @@ function renderTicketList() {
       demoBtn.textContent = 'Load demo data';
       demoBtn.addEventListener('click', loadDemoData);
 
+      const restoreFirstRunBtn = document.createElement('button');
+      restoreFirstRunBtn.type = 'button';
+      restoreFirstRunBtn.className = 'btn';
+      restoreFirstRunBtn.id = 'btn-first-run-restore';
+      restoreFirstRunBtn.textContent = 'Restore from backup…';
+      restoreFirstRunBtn.title = 'Restoring from another machine? Import a .slbak or .json backup';
+      restoreFirstRunBtn.addEventListener('click', handleRestoreBackupFlow);
+
       actWrap.appendChild(pasteBtn);
+      actWrap.appendChild(restoreFirstRunBtn);
       actWrap.appendChild(demoBtn);
       empty.appendChild(actWrap);
+
+      const restoreHint = document.createElement('div');
+      restoreHint.className = 'empty-state-sub';
+      restoreHint.style.marginTop = '10px';
+      restoreHint.textContent = 'Restoring from another machine? Import a .slbak (encrypted) or .json backup.';
+      empty.appendChild(restoreHint);
     } else {
       const viewEmptyMessages = {
         all:       { icon: '🎉', title: 'No open tickets', sub: `Paste new ticket lines with ${SC_PASTE} or use the quick-add box above.` },
@@ -2559,31 +2574,227 @@ function updatePatternTester() {
   }
 }
 
-async function handleExportJson() {
+async function openExportBackupModal(defaultMode = 'encrypted') {
+  const mode = defaultMode === 'unencrypted' ? 'unencrypted' : 'encrypted';
+  document.getElementById('export-mode-encrypted').checked = mode === 'encrypted';
+  document.getElementById('export-mode-unencrypted').checked = mode === 'unencrypted';
+  document.getElementById('export-secret-type-passphrase').checked = true;
+  document.getElementById('export-secret-type-recovery').checked = false;
+  document.getElementById('export-passphrase').value = '';
+  document.getElementById('export-passphrase-confirm').value = '';
+  document.getElementById('export-backup-error').style.display = 'none';
+
   try {
-    const res = await bridge.exportData(state);
-    if (res && !res.cancelled) {
-      showToast(`Exported to ${res.path}`);
-    }
-  } catch (err) {
-    showToast(`Export failed: ${err?.message || err}`);
+    document.getElementById('export-recovery-key').value = await bridge.generateRecoveryKey();
+  } catch (_) {
+    document.getElementById('export-recovery-key').value = '';
+  }
+
+  syncExportBackupModalUI();
+  openModal('modal-export-backup');
+  if (mode === 'encrypted') {
+    setTimeout(() => document.getElementById('export-passphrase').focus(), 10);
   }
 }
 
-async function handleImportJson() {
+function syncExportBackupModalUI() {
+  const isEncrypted = document.getElementById('export-mode-encrypted').checked;
+  const isRecovery = document.getElementById('export-secret-type-recovery').checked;
+
+  document.getElementById('export-choice-encrypted-card').classList.toggle('selected', isEncrypted);
+  document.getElementById('export-choice-unencrypted-card').classList.toggle('selected', !isEncrypted);
+  document.getElementById('export-plaintext-warning').style.display = isEncrypted ? 'none' : 'block';
+  document.getElementById('export-secret-panel').style.display = isEncrypted ? 'flex' : 'none';
+  document.getElementById('export-passphrase-fields').style.display = isRecovery ? 'none' : 'flex';
+  document.getElementById('export-recovery-fields').style.display = isRecovery ? 'flex' : 'none';
+  document.getElementById('export-backup-error').style.display = 'none';
+}
+
+async function submitExportBackupModal() {
+  const errEl = document.getElementById('export-backup-error');
+  const submitBtn = document.getElementById('btn-export-backup-submit');
+  const isEncrypted = document.getElementById('export-mode-encrypted').checked;
+  const mode = isEncrypted ? 'encrypted' : 'unencrypted';
+  let secret = null;
+
+  if (isEncrypted) {
+    const isRecovery = document.getElementById('export-secret-type-recovery').checked;
+    if (isRecovery) {
+      secret = document.getElementById('export-recovery-key').value.trim();
+      if (!secret) {
+        errEl.textContent = 'Could not generate a Recovery Key. Click "New key" and try again.';
+        errEl.style.display = 'block';
+        return;
+      }
+    } else {
+      const p1 = document.getElementById('export-passphrase').value;
+      const p2 = document.getElementById('export-passphrase-confirm').value;
+      if (!p1.trim()) {
+        errEl.textContent = 'Please enter a passphrase (or switch to Generate Recovery Key).';
+        errEl.style.display = 'block';
+        document.getElementById('export-passphrase').focus();
+        return;
+      }
+      if (p1 !== p2) {
+        errEl.textContent = 'Passphrases do not match.';
+        errEl.style.display = 'block';
+        document.getElementById('export-passphrase-confirm').focus();
+        return;
+      }
+      secret = p1;
+    }
+  }
+
+  errEl.style.display = 'none';
+  submitBtn.disabled = true;
+  const prevText = submitBtn.textContent;
+  submitBtn.textContent = isEncrypted ? 'Encrypting…' : 'Exporting…';
+  try {
+    const res = await bridge.exportBackupDialog(state, mode, secret);
+    if (res && !res.cancelled) {
+      closeModal('modal-export-backup');
+      showToast(`Exported ${isEncrypted ? 'encrypted' : 'unencrypted'} backup to ${res.path}`);
+    }
+  } catch (err) {
+    errEl.textContent = `Export failed: ${err?.message || err}`;
+    errEl.style.display = 'block';
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = prevText;
+  }
+}
+
+async function handleExportJson() {
+  await openExportBackupModal('encrypted');
+}
+
+async function handleRestoreBackupFlow() {
   if (bridge.isDesktop()) {
     try {
-      const res = await bridge.importDataDialog();
-      if (!res || res.cancelled || !res.data) return;
-      confirmAndReplaceImportedData(res.data, res.filename || 'selected file');
+      const picked = await bridge.pickRestoreBackupDialog();
+      if (!picked || picked.cancelled || !picked.path || !picked.inspection) return;
+
+      if (picked.inspection.encrypted) {
+        openDecryptRestoreDialog(picked);
+      } else {
+        const preview = await bridge.previewRestoreBackup(picked.path, null);
+        confirmDesktopRestore(picked.path, null, preview);
+      }
     } catch (err) {
-      showToast(`Import failed: ${err?.message || err}`);
+      showToast(`Restore failed: ${err?.message || err}`);
     }
     return;
   }
   const f = document.getElementById('file-import-json');
   f.value = '';
   f.click();
+}
+
+function openDecryptRestoreDialog(picked) {
+  const titleEl = document.getElementById('modal-dialog-title');
+  const bodyEl = document.getElementById('modal-dialog-body');
+  const footerEl = document.getElementById('modal-dialog-footer');
+
+  const label = picked.filename || 'selected backup';
+  titleEl.textContent = 'Decrypt & Restore Backup';
+  bodyEl.innerHTML = `
+    <p style="margin:0; font-size:13.5px; color:var(--text-secondary); line-height:1.5;">
+      Enter the passphrase or Recovery Key for <code>${escapeHtml(label)}</code>.
+      Shiftline will verify the backup before replacing your current data and will save a local safety copy (<code>data.pre-restore.json</code>).
+    </p>
+    <div class="field-group">
+      <label class="field-label" for="dialog-restore-secret">Passphrase or Recovery Key</label>
+      <input id="dialog-restore-secret" class="field-control" type="password" placeholder="Passphrase or SHFT-XXXX-XXXX-XXXX-XXXX" autocomplete="off">
+      <span id="dialog-restore-err" class="form-error-text" style="display:none;"></span>
+    </div>
+  `;
+  footerEl.innerHTML = '';
+
+  const input = document.getElementById('dialog-restore-secret');
+  const errEl = document.getElementById('dialog-restore-err');
+
+  const right = document.createElement('div');
+  right.className = 'modal-footer-right';
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'btn';
+  cancelBtn.textContent = 'Cancel';
+  cancelBtn.addEventListener('click', () => closeModal('modal-dialog'));
+
+  const unlockBtn = document.createElement('button');
+  unlockBtn.type = 'button';
+  unlockBtn.className = 'btn btn-primary';
+  unlockBtn.textContent = 'Verify & continue';
+
+  const submit = async () => {
+    const secret = input.value.trim();
+    if (!secret) {
+      errEl.textContent = 'Please enter your passphrase or Recovery Key.';
+      errEl.style.display = 'block';
+      input.focus();
+      return;
+    }
+    errEl.style.display = 'none';
+    unlockBtn.disabled = true;
+    unlockBtn.textContent = 'Verifying…';
+    try {
+      const preview = await bridge.previewRestoreBackup(picked.path, secret);
+      closeModal('modal-dialog');
+      confirmDesktopRestore(picked.path, secret, preview);
+    } catch (err) {
+      errEl.textContent = String(err?.message || err);
+      errEl.style.display = 'block';
+      input.focus();
+      input.select();
+    } finally {
+      unlockBtn.disabled = false;
+      unlockBtn.textContent = 'Verify & continue';
+    }
+  };
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submit();
+    }
+  });
+  unlockBtn.addEventListener('click', submit);
+
+  right.appendChild(cancelBtn);
+  right.appendChild(unlockBtn);
+  footerEl.appendChild(right);
+
+  openModal('modal-dialog');
+  setTimeout(() => input.focus(), 10);
+}
+
+function confirmDesktopRestore(backupPath, secret, preview) {
+  const kindLabel = preview.encrypted ? 'encrypted backup' : 'unencrypted backup';
+  openConfirmDialog({
+    title: 'Restore Shiftline backup?',
+    message: `Replace all current data with ${preview.customerCount} customers and ${preview.ticketCount} tickets from ${kindLabel} "${preview.filename}"? A local safety copy (data.pre-restore.json) will be saved before replacing live data.`,
+    confirmLabel: 'Restore data',
+    danger: true,
+    onConfirm: async () => {
+      try {
+        const res = await bridge.restoreBackupFile(backupPath, secret);
+        storageLocked = false;
+        state = normalizeLoadedState(res.data);
+        ui.selectedTicketId = null;
+        ui.activeView = 'all';
+        closeModal('modal-settings');
+        renderAll();
+        showToast(`Restored ${state.tickets.length} tickets from ${res.filename}`);
+      } catch (err) {
+        showToast(`Restore failed: ${err?.message || err}`);
+      }
+    }
+  });
+}
+
+async function handleImportJson() {
+  await handleRestoreBackupFlow();
 }
 
 function importJsonFromBrowserFile(file) {
@@ -2594,11 +2805,23 @@ function importJsonFromBrowserFile(file) {
     try {
       parsed = JSON.parse(String(reader.result));
     } catch (_) {
-      showToast('Import failed: invalid JSON file.');
+      showToast('Restore failed: invalid JSON file.');
+      return;
+    }
+    if (parsed && parsed.format === 'shiftline-backup') {
+      if (parsed.encrypted) {
+        showToast('Encrypted .slbak backups must be restored in the Shiftline desktop app.');
+        return;
+      }
+      if (!parsed.payload || !parsed.payload.data || !Array.isArray(parsed.payload.data.tickets)) {
+        showToast('Restore failed: malformed Shiftline backup envelope.');
+        return;
+      }
+      confirmAndReplaceImportedData(parsed.payload.data, file.name);
       return;
     }
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.tickets) || !Array.isArray(parsed.customers)) {
-      showToast('Import failed: not a valid Shiftline data file.');
+      showToast('Restore failed: not a valid Shiftline backup file.');
       return;
     }
     confirmAndReplaceImportedData(parsed, file.name);
@@ -3114,6 +3337,25 @@ function initEvents() {
     }
   });
   document.getElementById('btn-load-sample').addEventListener('click', loadDemoData);
+
+  // Export Backup Modal controls
+  document.getElementById('export-mode-encrypted').addEventListener('change', syncExportBackupModalUI);
+  document.getElementById('export-mode-unencrypted').addEventListener('change', syncExportBackupModalUI);
+  document.getElementById('export-secret-type-passphrase').addEventListener('change', syncExportBackupModalUI);
+  document.getElementById('export-secret-type-recovery').addEventListener('change', syncExportBackupModalUI);
+  document.getElementById('btn-copy-export-key').addEventListener('click', async () => {
+    const key = document.getElementById('export-recovery-key').value;
+    if (key) {
+      await copyToClipboard(key);
+      showToast('Recovery Key copied to clipboard');
+    }
+  });
+  document.getElementById('btn-regen-export-key').addEventListener('click', async () => {
+    try {
+      document.getElementById('export-recovery-key').value = await bridge.generateRecoveryKey();
+    } catch (_) {}
+  });
+  document.getElementById('btn-export-backup-submit').addEventListener('click', submitExportBackupModal);
 
   // Periodic refresh for follow-up "due" markers, notifications & new-shift banner
   setInterval(() => {
