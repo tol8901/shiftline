@@ -39,5 +39,5 @@ This one-page summary supports company IT and security approval for installing *
 
 ## Verification Guidance for IT
 
-1. Verify SHA-256 checksums against the release `SHA256SUMS.txt` (and Authenticode signature via `signtool verify /pa`, when signed).
+1. Verify GitHub build provenance via `gh attestation verify <file> --repo tol8901/shiftline`, verify the GPG signature (`gpg --verify SHA256SUMS.asc SHA256SUMS`), and verify SHA-256 checksums against `SHA256SUMS` (plus Authenticode signature via `signtool verify /pa`, when signed).
 2. Optional empirical zero-network check: run **Sysinternals Process Monitor** filtered to `shiftline.exe` and child `msedgewebview2.exe` processes and confirm zero `TCP Connect`, `UDP Send`, or DNS resolution events across launch, paste, edit, shift start, export/import, and exit.

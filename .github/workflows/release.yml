@@ -297,6 +297,8 @@ jobs:
     name: Publish GitHub Release
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     if: github.event_name != 'workflow_dispatch' || inputs.only_target == 'all'
     needs: [sonarqube-gate, build-windows, build-macos, build-linux-deb, build-linux-rpm]
     runs-on: ubuntu-latest
@@ -311,14 +313,43 @@ jobs:
           pattern: shiftline-*
           merge-multiple: true
 
-      - name: Flatten artifacts & generate SHA256SUMS.txt
+      - name: Flatten release artifacts
         run: |
           mkdir -p release-files
           find dist -type f -exec mv {} release-files/ \;
+          ls -lh release-files
+
+      - name: Generate GitHub Artifact Attestations
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            release-files/*.exe
+            release-files/*.dmg
+            release-files/*.deb
+            release-files/*.rpm
+
+      - name: Generate SHA256SUMS
+        run: |
           cd release-files
-          ls -lh
-          sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          sha256sum *.exe *.dmg *.deb *.rpm > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Import GPG key for release signing
+        id: import_gpg
+        if: ${{ secrets.GPG_PRIVATE_KEY != '' }}
+        uses: crazy-max/ghaction-import-gpg@a5df6135843fedd691afbe38f541d68ee155b7fb # v7.1.0
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.GPG_PASSPHRASE }}
+
+      - name: Sign SHA256SUMS with GPG
+        if: ${{ steps.import_gpg.outputs.fingerprint != '' }}
+        env:
+          GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
+        run: |
+          cd release-files
+          gpg --batch --yes --armor --detach-sign --local-user "$GPG_FINGERPRINT" --output SHA256SUMS.asc SHA256SUMS
+          gpg --verify SHA256SUMS.asc SHA256SUMS
 
       - name: Create or update GitHub Release
         env:

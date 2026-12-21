@@ -87,7 +87,7 @@ Shiftline includes GitHub Actions workflows optimized for free-tier runner usage
   - Builds macOS Universal `Shiftline_<ver>_universal.dmg` (`aarch64-apple-darwin` + `x86_64-apple-darwin`) on `macos-latest`.
   - Builds Ubuntu/Debian `Shiftline_<ver>_amd64.deb` on `ubuntu-22.04` (glibc 2.35) and runs a live Xvfb headless smoke test + screenshot.
   - Builds RHEL 10/Rocky 10/Alma 10/Fedora 40+ `Shiftline-<ver>-1.x86_64.rpm` inside a `fedora:40` container (`glibc 2.39`, `webkit2gtk4.1`) and verifies RPM installation.
-  - Generates a unified `SHA256SUMS.txt` and publishes all assets to the GitHub Release automatically.
+  - Generates GitHub Artifact Attestations (`actions/attest-build-provenance@v4`) for all built installers/binaries, writes `SHA256SUMS` (plus GPG-signed `SHA256SUMS.asc` when `GPG_PRIVATE_KEY` is configured), and publishes all assets to the GitHub Release automatically.
   - Optional macOS signing & notarization activates automatically if `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, and `APPLE_TEAM_ID` repository secrets are configured.
 
 ## Pre-release verification
