@@ -28,7 +28,7 @@ else
   echo "WARNING: sonarqube-cli ('sonar') not found. Install via https://github.com/SonarSource/sonarqube-cli" >&2
 fi
 
-if [ -n "${LOCAL_SONAR_TOKEN:-}" ]; then
+if [[ -n "${LOCAL_SONAR_TOKEN:-}" ]]; then
   echo ""
   echo "=== 5. Local SonarQube Scan (http://localhost:9000) ==="
   if command -v sonar-scanner >/dev/null 2>&1; then
