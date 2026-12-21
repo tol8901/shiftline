@@ -209,6 +209,35 @@ export const bridge = {
     return invoke('restore_backup_file', { path, secret: secret || null });
   },
 
+  async getScheduledBackupStatus() {
+    if (!isDesktopTauri()) return null;
+    return invoke('get_scheduled_backup_status');
+  },
+
+  async configureScheduledBackup(input, secret, state) {
+    if (!isDesktopTauri()) throw new Error('Scheduled backups are available in the desktop app.');
+    return invoke('configure_scheduled_backup', {
+      input,
+      secret: secret || null,
+      state
+    });
+  },
+
+  async clearStoredBackupSecret() {
+    if (!isDesktopTauri()) return;
+    return invoke('clear_stored_backup_secret');
+  },
+
+  async runScheduledBackupNow(state) {
+    if (!isDesktopTauri()) throw new Error('Scheduled backups are available in the desktop app.');
+    return invoke('run_scheduled_backup_now', { state });
+  },
+
+  async evaluateScheduledBackup(state, trigger) {
+    if (!isDesktopTauri()) return { ran: false, status: 'skipped', entry: null, error: null, config: null };
+    return invoke('evaluate_scheduled_backup', { state, trigger });
+  },
+
   async setWindowTheme(theme) {
     if (!isDesktopTauri()) return;
     try {

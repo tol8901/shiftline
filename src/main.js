@@ -61,6 +61,8 @@ let state = createDefaultState();
 let storageLocked = false; // True when corrupted or unsupported_version until resolved
 let dirty = false;
 let saveTimer = null;
+let scheduledBackupState = null; // Latest ScheduledBackupStatusResponse from desktop backend
+let scheduledDraftCloudCheck = null;
 
 const notifiedFollowUps = new Map();
 
@@ -484,6 +486,8 @@ function startNewShift(skipConfirm = false) {
       bridge.createShiftBackup(state).catch((err) => {
         showToast(`Shift started, but automatic backup failed: ${err?.message || err}`);
       });
+      // Optional Scheduled Backup cadence: "On New Shift" (strictly passive on error)
+      runPassiveScheduledBackupCheck('new_shift');
     }
     showToast('New shift started');
   };
@@ -2446,7 +2450,192 @@ async function openSettingsModal() {
 
   renderPatternList();
   await refreshDesktopStorageUI();
+  await refreshScheduledBackupUI();
   openModal('modal-settings');
+}
+
+function updatePassiveBackupIndicator(config) {
+  const dot = document.getElementById('settings-backup-alert-dot');
+  const btn = document.getElementById('btn-settings');
+  if (!dot || !btn) return;
+  const hasErr = Boolean(config && config.enabled && config.lastError);
+  dot.classList.toggle('visible', hasErr);
+  if (hasErr) {
+    const when = config.lastErrorAt ? ` (${formatCompletedAt(config.lastErrorAt)})` : '';
+    btn.title = `Last scheduled backup failed${when}: ${config.lastError}`;
+  } else {
+    btn.title = 'Settings';
+  }
+}
+
+async function runPassiveScheduledBackupCheck(trigger) {
+  if (!bridge.isDesktop() || storageLocked) return;
+  try {
+    const res = await bridge.evaluateScheduledBackup(state, trigger);
+    if (res && res.config) {
+      if (scheduledBackupState) {
+        scheduledBackupState.config = res.config;
+      }
+      updatePassiveBackupIndicator(res.config);
+    }
+  } catch (_) {
+    // Passive only: never interrupt active shift work with modal popups
+  }
+}
+
+function syncScheduledBackupFormUI() {
+  const mode = document.getElementById('sched-backup-mode').value;
+  const cadence = document.getElementById('sched-backup-cadence').value;
+  const dir = document.getElementById('sched-backup-dir').value.trim();
+  const isEncrypted = mode === 'encrypted';
+  const isEnabled = cadence !== 'off';
+
+  document.getElementById('sched-plaintext-warning').style.display = isEncrypted ? 'none' : 'block';
+
+  const prevMode = scheduledBackupState?.config?.lastBackupMode || scheduledBackupState?.config?.mode;
+  const showModeSwitch = isEncrypted && prevMode === 'unencrypted';
+  document.getElementById('sched-mode-switch-notice').style.display = showModeSwitch ? 'block' : 'none';
+
+  const secretPanel = document.getElementById('sched-secret-panel');
+  secretPanel.style.display = (isEncrypted && isEnabled) ? 'flex' : 'none';
+
+  const openBtn = document.getElementById('btn-sched-open-folder');
+  openBtn.disabled = !dir || !bridge.isDesktop();
+
+  const runNowBtn = document.getElementById('btn-sched-run-now');
+  runNowBtn.disabled = !bridge.isDesktop() || !scheduledBackupState?.config?.enabled || !scheduledBackupState?.config?.destinationDir;
+
+  const cloudBanner = document.getElementById('sched-cloud-banner');
+  const cloud = scheduledDraftCloudCheck;
+  if (cloud?.isCloudSynced) {
+    cloudBanner.style.display = 'block';
+    if (isEncrypted) {
+      cloudBanner.className = 'info-banner';
+      cloudBanner.textContent = `🔒 Cloud-synced folder detected (${cloud.provider}). Backups are encrypted locally with Argon2id + XChaCha20-Poly1305 before writing.`;
+    } else {
+      cloudBanner.className = 'cloud-warning';
+      cloudBanner.textContent = `⚠ Cloud-synced folder detected (${cloud.provider}): ${cloud.reason} Unencrypted backups saved here will be readable in plain text on the sync service.`;
+    }
+  } else {
+    cloudBanner.style.display = 'none';
+  }
+}
+
+async function refreshScheduledBackupUI() {
+  const statusBanner = document.getElementById('sched-backup-status-banner');
+  const errEl = document.getElementById('sched-backup-error');
+  const keyringEl = document.getElementById('sched-keyring-status');
+  const clearSecretBtn = document.getElementById('btn-sched-clear-secret');
+  const secretInput = document.getElementById('sched-backup-secret');
+  const listWrap = document.getElementById('sched-backup-list-wrap');
+  const listEl = document.getElementById('sched-backup-list');
+
+  errEl.style.display = 'none';
+  secretInput.value = '';
+  secretInput.type = 'password';
+
+  if (!bridge.isDesktop()) {
+    scheduledBackupState = null;
+    scheduledDraftCloudCheck = null;
+    document.getElementById('sched-backup-mode').value = 'encrypted';
+    document.getElementById('sched-backup-cadence').value = 'off';
+    document.getElementById('sched-backup-dir').value = '';
+    statusBanner.className = 'info-banner';
+    statusBanner.textContent = 'Scheduled backups are available in the Shiftline desktop app (Windows, macOS & Linux).';
+    keyringEl.className = 'info-banner';
+    keyringEl.textContent = 'OS credential store caching is used in the desktop app.';
+    clearSecretBtn.style.display = 'none';
+    listWrap.style.display = 'none';
+    document.getElementById('btn-sched-choose-folder').disabled = true;
+    document.getElementById('btn-sched-save').disabled = true;
+    syncScheduledBackupFormUI();
+    return;
+  }
+
+  document.getElementById('btn-sched-choose-folder').disabled = false;
+  document.getElementById('btn-sched-save').disabled = false;
+
+  try {
+    const info = await bridge.getScheduledBackupStatus();
+    scheduledBackupState = info;
+    scheduledDraftCloudCheck = info?.cloudCheck || null;
+    const cfg = info?.config || {};
+    const kr = info?.keyringStatus || {};
+
+    updatePassiveBackupIndicator(cfg);
+
+    document.getElementById('sched-backup-mode').value = cfg.mode === 'unencrypted' ? 'unencrypted' : 'encrypted';
+    document.getElementById('sched-backup-cadence').value = cfg.cadence || 'off';
+    document.getElementById('sched-backup-dir').value = cfg.destinationDir || '';
+
+    if (cfg.enabled && cfg.lastError) {
+      statusBanner.className = 'cloud-warning';
+      const when = cfg.lastErrorAt ? ` (${formatCompletedAt(cfg.lastErrorAt)})` : '';
+      statusBanner.textContent = `⚠ Last backup failed${when}: ${cfg.lastError}`;
+    } else if (cfg.enabled) {
+      statusBanner.className = 'info-banner';
+      const lastWhen = cfg.lastBackupAt ? formatCompletedAt(cfg.lastBackupAt) : 'pending';
+      const modeLabel = cfg.mode === 'unencrypted' ? 'Unencrypted (.json)' : 'Encrypted (.slbak)';
+      statusBanner.textContent = `✓ Backups active (${modeLabel}) · Last verified backup: ${lastWhen}`;
+    } else {
+      statusBanner.className = 'info-banner';
+      statusBanner.textContent = 'Scheduled backups are off (opt-in). Choose a folder and schedule below to activate.';
+    }
+
+    if (kr.available) {
+      keyringEl.className = 'info-banner';
+      keyringEl.textContent = kr.hasStoredSecret
+        ? `✓ Encryption secret cached in ${kr.providerLabel}. Leave the field blank to keep the existing secret, or enter a new one to rotate it.`
+        : `✓ ${kr.providerLabel} is available to cache your encryption secret for silent scheduled backups.`;
+      clearSecretBtn.style.display = kr.hasStoredSecret ? 'inline-flex' : 'none';
+    } else {
+      keyringEl.className = 'cloud-warning';
+      keyringEl.textContent = `⚠ ${kr.unavailableReason || 'OS credential store is unavailable. Use manual encrypted export/restore or opt into scheduled unencrypted backups.'}`;
+      clearSecretBtn.style.display = 'none';
+    }
+
+    const backups = info?.managedBackups || [];
+    listEl.innerHTML = '';
+    if (backups.length === 0) {
+      listWrap.style.display = 'none';
+    } else {
+      listWrap.style.display = 'flex';
+      for (const b of backups) {
+        const row = document.createElement('div');
+        row.className = 'backup-item';
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'backup-item-name';
+        nameSpan.textContent = `${b.encrypted ? '🔒' : '📄'} ${b.filename} (${formatFileSize(b.sizeBytes)})`;
+        nameSpan.title = b.path;
+
+        const restoreBtn = document.createElement('button');
+        restoreBtn.type = 'button';
+        restoreBtn.className = 'btn btn-sm';
+        restoreBtn.textContent = 'Restore';
+        restoreBtn.addEventListener('click', async () => {
+          if (b.encrypted) {
+            openDecryptRestoreDialog({ path: b.path, filename: b.filename, inspection: { encrypted: true } });
+          } else {
+            try {
+              const preview = await bridge.previewRestoreBackup(b.path, null);
+              confirmDesktopRestore(b.path, null, preview);
+            } catch (err) {
+              showToast(`Restore failed: ${err?.message || err}`);
+            }
+          }
+        });
+
+        row.appendChild(nameSpan);
+        row.appendChild(restoreBtn);
+        listEl.appendChild(row);
+      }
+    }
+
+    syncScheduledBackupFormUI();
+  } catch (err) {
+    errEl.textContent = `Could not load scheduled backup status: ${err?.message || err}`;
+    errEl.style.display = 'block';
+  }
 }
 
 async function refreshDesktopStorageUI() {
@@ -2665,7 +2854,11 @@ async function submitExportBackupModal() {
 }
 
 async function handleExportJson() {
-  await openExportBackupModal('encrypted');
+  const configuredMode =
+    scheduledBackupState?.config?.enabled && scheduledBackupState?.config?.mode === 'unencrypted'
+      ? 'unencrypted'
+      : 'encrypted';
+  await openExportBackupModal(configuredMode);
 }
 
 async function handleRestoreBackupFlow() {
@@ -3357,6 +3550,140 @@ function initEvents() {
   });
   document.getElementById('btn-export-backup-submit').addEventListener('click', submitExportBackupModal);
 
+  // Scheduled Portable Backups controls (Phase 2)
+  document.getElementById('sched-backup-mode').addEventListener('change', syncScheduledBackupFormUI);
+  document.getElementById('sched-backup-cadence').addEventListener('change', syncScheduledBackupFormUI);
+
+  document.getElementById('btn-sched-choose-folder').addEventListener('click', async () => {
+    try {
+      const current = document.getElementById('sched-backup-dir').value.trim();
+      const res = await bridge.chooseBackupFolder(current || null);
+      if (!res || !res.path) return;
+
+      const mode = document.getElementById('sched-backup-mode').value;
+      const applyDest = () => {
+        document.getElementById('sched-backup-dir').value = res.path;
+        scheduledDraftCloudCheck = res.cloudCheck || null;
+        syncScheduledBackupFormUI();
+      };
+
+      if (res.cloudCheck?.isCloudSynced && mode === 'unencrypted') {
+        openConfirmDialog({
+          title: 'Cloud-synced folder warning (Unencrypted)',
+          message: `${res.cloudCheck.reason} Saving UNENCRYPTED .json backups inside ${res.cloudCheck.provider} exposes customer ticket data in plain text on the sync service. Switch to Encrypted (.slbak) or confirm you accept this risk.`,
+          confirmLabel: 'Use cloud folder anyway',
+          danger: true,
+          onConfirm: applyDest
+        });
+      } else {
+        applyDest();
+      }
+    } catch (err) {
+      showToast(`Could not choose backup folder: ${err?.message || err}`);
+    }
+  });
+
+  document.getElementById('btn-sched-open-folder').addEventListener('click', () => {
+    const dir = document.getElementById('sched-backup-dir').value.trim();
+    if (dir) {
+      bridge.openBackupFolder(dir).catch(err => showToast(`Could not open folder: ${err?.message || err}`));
+    }
+  });
+
+  document.getElementById('btn-sched-gen-key').addEventListener('click', async () => {
+    try {
+      const key = await bridge.generateRecoveryKey();
+      const input = document.getElementById('sched-backup-secret');
+      input.type = 'text';
+      input.value = key;
+      input.focus();
+      input.select();
+    } catch (err) {
+      showToast(`Could not generate Recovery Key: ${err?.message || err}`);
+    }
+  });
+
+  document.getElementById('btn-sched-copy-key').addEventListener('click', async () => {
+    const val = document.getElementById('sched-backup-secret').value.trim();
+    if (!val) {
+      showToast('Enter a passphrase or generate a Recovery Key first.');
+      return;
+    }
+    await copyToClipboard(val);
+    showToast('Backup secret copied to clipboard');
+  });
+
+  document.getElementById('btn-sched-clear-secret').addEventListener('click', async () => {
+    try {
+      await bridge.clearStoredBackupSecret();
+      await refreshScheduledBackupUI();
+      showToast('Removed cached backup secret from OS credential store');
+    } catch (err) {
+      showToast(`Could not clear cached secret: ${err?.message || err}`);
+    }
+  });
+
+  document.getElementById('btn-sched-save').addEventListener('click', async () => {
+    const errEl = document.getElementById('sched-backup-error');
+    const saveBtn = document.getElementById('btn-sched-save');
+    const mode = document.getElementById('sched-backup-mode').value;
+    const cadence = document.getElementById('sched-backup-cadence').value;
+    const destinationDir = document.getElementById('sched-backup-dir').value.trim();
+    const secret = document.getElementById('sched-backup-secret').value.trim();
+    const enabled = cadence !== 'off';
+
+    errEl.style.display = 'none';
+    if (enabled && !destinationDir) {
+      errEl.textContent = 'Please choose a backup destination folder first.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    saveBtn.disabled = true;
+    const prevLabel = saveBtn.textContent;
+    saveBtn.textContent = enabled ? 'Verifying…' : 'Saving…';
+    try {
+      const updated = await bridge.configureScheduledBackup(
+        {
+          enabled,
+          destinationDir,
+          mode,
+          cadence,
+          retentionCount: 15,
+          clearStoredSecret: false
+        },
+        secret || null,
+        state
+      );
+      scheduledBackupState = updated;
+      await refreshScheduledBackupUI();
+      showToast(enabled ? 'Backups active (Day-1 verification passed)' : 'Scheduled backups disabled');
+    } catch (err) {
+      errEl.textContent = String(err?.message || err);
+      errEl.style.display = 'block';
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = prevLabel;
+    }
+  });
+
+  document.getElementById('btn-sched-run-now').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-sched-run-now');
+    btn.disabled = true;
+    try {
+      const res = await bridge.runScheduledBackupNow(state);
+      await refreshScheduledBackupUI();
+      if (res?.entry) {
+        showToast(`Backup saved: ${res.entry.filename}`);
+      }
+    } catch (err) {
+      await refreshScheduledBackupUI();
+      showToast(`Backup failed: ${err?.message || err}`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   // Periodic refresh for follow-up "due" markers, notifications & new-shift banner
   setInterval(() => {
     renderTopBarAndBanner();
@@ -3378,6 +3705,11 @@ function initEvents() {
       });
     }
   }, 30000);
+
+  // Periodic 60-minute change-aware overdue scheduled backup check
+  setInterval(() => {
+    runPassiveScheduledBackupCheck('periodic');
+  }, 60 * 60 * 1000);
 
   // Re-evaluate new-shift banner on tab visibility restore
   document.addEventListener('visibilitychange', () => {
@@ -3481,6 +3813,7 @@ async function bootstrap() {
       renderTopBarAndBanner();
       renderSidebar();
       checkAndNotifyDueFollowUps();
+      runPassiveScheduledBackupCheck('periodic');
       if (ui.activeView === 'followup') renderTicketList();
     });
 
@@ -3490,13 +3823,22 @@ async function bootstrap() {
     });
 
     // Listen for graceful window close to flush any debounced edits (NFR-R1)
-    await bridge.onCloseRequested(() => {
+    // and run an overdue exit backup (bounded so shutdown never hangs).
+    await bridge.onCloseRequested(async () => {
       if (saveTimer) {
         clearTimeout(saveTimer);
         saveTimer = null;
       }
       const toFlush = (!storageLocked && dirty) ? state : null;
       dirty = false;
+      if (!storageLocked) {
+        try {
+          await Promise.race([
+            bridge.evaluateScheduledBackup(state, 'exit'),
+            new Promise((resolve) => setTimeout(resolve, 1800))
+          ]);
+        } catch (_) {}
+      }
       bridge.confirmCloseWindow(toFlush);
     });
   }
@@ -3519,6 +3861,15 @@ async function bootstrap() {
     showLoadRecoveryDialog(loadRes);
   } else {
     checkAndNotifyDueFollowUps();
+    if (bridge.isDesktop()) {
+      bridge.getScheduledBackupStatus()
+        .then((info) => {
+          scheduledBackupState = info;
+          updatePassiveBackupIndicator(info?.config);
+        })
+        .catch(() => {});
+      runPassiveScheduledBackupCheck('startup');
+    }
   }
 
   // Reveal main window cleanly after initial render (prevents dark-theme white flash)

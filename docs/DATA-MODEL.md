@@ -108,15 +108,21 @@ Example with usual start 16:00:
 
 ## Storage
 
-### Windows MVP
+### Desktop Storage (Windows, macOS & Linux)
 
 ```
-%LOCALAPPDATA%\Shiftline\
-    data.json            ← all state (customers, tickets, shift, settings)
-    data.json.tmp        ← temporary during atomic write
-    backups\
-        shiftline-backup-2026-12-15T1602.json   (last 10 kept)
+<OS Local App Data>/Shiftline/
+    data.json                ← live state (customers, tickets, shift, portable settings)
+    data.pre-restore.json    ← automatic local safety copy created right before any backup restore
+    window-state.json        ← machine-local window geometry (excluded from backups)
+    backup-config.json       ← machine-local scheduled backup settings & last-run metadata (excluded from backups)
+    backups/
+        shiftline-backup-2026-12-15T1602.json   (local shift-start crash snapshots; last 10 kept)
 ```
+
+Optional user-configured portable backups (opt-in, `Off` by default) are written to a user-selected directory as immutable timestamped files (last 15 kept):
+- **Encrypted (`.slbak`, recommended default):** `shiftline-YYYY-MM-DD_HHMMSS.slbak` — versioned JSON envelope (`format: "shiftline-backup"`, `version: 1`, `encrypted: true`) containing `Argon2id` KDF parameters, random salt, `XChaCha20-Poly1305` random nonce, and encrypted gzip-compressed portable state payload (machine-specific paths such as `backupFolder` are stripped).
+- **Unencrypted (`.json`, opt-in):** `shiftline-YYYY-MM-DD_HHMMSS.json` — versioned JSON envelope (`format: "shiftline-backup"`, `version: 1`, `encrypted: false`) containing `checksum_sha256` and plaintext portable `payload` (`data` + `preferences`).
 
 A single JSON file is enough at this scale (about 1,000 tickets, well under 1 MB). It is easy to back up, inspect and migrate. SQLite remains an option if the data grows significantly.
 

@@ -475,6 +475,33 @@ async function runE2E() {
     pressKey(doc, 'Escape');
   });
 
+  // 13. Scheduled Portable Backups Settings UI: default Encrypted/Off, plaintext warning, secret panel toggle
+  await test('E2E-13: Scheduled Backup settings default to Encrypted + Off and toggle plaintext warning & secret panel', async () => {
+    doc.getElementById('btn-settings').click();
+    await sleep(30);
+
+    const modeSel = doc.getElementById('sched-backup-mode');
+    const cadenceSel = doc.getElementById('sched-backup-cadence');
+    assertEqual(modeSel.value, 'encrypted', 'Scheduled backup format defaults to encrypted');
+    assertEqual(cadenceSel.value, 'off', 'Scheduled backup cadence defaults to off');
+    assertEqual(doc.getElementById('sched-plaintext-warning').style.display, 'none', 'Scheduled plaintext warning hidden when encrypted');
+    assertEqual(doc.getElementById('sched-secret-panel').style.display, 'none', 'Secret panel hidden when cadence is off');
+
+    // Enabling Daily cadence in Encrypted mode reveals secret panel
+    setInputValue(cadenceSel, 'daily', 'change');
+    assertEqual(doc.getElementById('sched-secret-panel').style.display, 'flex', 'Secret panel shown when encrypted schedule enabled');
+
+    // Switching to Unencrypted shows plaintext warning and hides secret panel
+    setInputValue(modeSel, 'unencrypted', 'change');
+    assertEqual(doc.getElementById('sched-plaintext-warning').style.display, 'block', 'Plaintext warning shown for unencrypted scheduled mode');
+    assertEqual(doc.getElementById('sched-secret-panel').style.display, 'none', 'Secret panel hidden for unencrypted scheduled mode');
+
+    // Reset back to Encrypted + Off and close Settings
+    setInputValue(modeSel, 'encrypted', 'change');
+    setInputValue(cadenceSel, 'off', 'change');
+    pressKey(doc, 'Escape');
+  });
+
   // Render report
   const passed = results.filter(r => r.pass).length;
   const failed = results.filter(r => !r.pass).length;
