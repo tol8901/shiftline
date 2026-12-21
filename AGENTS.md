@@ -4,7 +4,7 @@
 
 1. **Single feature branch per feature:** Never commit feature work directly to `main`. Create one dedicated feature branch from an up-to-date `main` (e.g., `feat/<short-name>`, `fix/<short-name>`) containing all phases of the feature as clean, atomic commits.
 2. **Pull Request required:** Push the feature branch and open a single Pull Request targeting `main`.
-3. **Cross-platform CI gate:** All required GitHub Actions checks (Windows, Linux, and macOS via `ci.yml`) must pass on the PR before merging.
+3. **Cross-platform CI & SonarQube Quality Gate:** All required GitHub Actions checks (Windows, Linux, macOS via `ci.yml`, and the mandatory `SonarQube Quality Gate` via `sonarqube.yml`) must pass on the PR before merging, and `release.yml` enforces a pre-release `SonarQube Quality Gate` before building or publishing release artifacts.
 4. **Merge & post-merge testing:** Merge the PR into `main`, sync local `main`, delete the merged feature branch, and run post-merge verification (CI on `main` and local/release tests as applicable).
 
 ## Core Architectural Invariants
