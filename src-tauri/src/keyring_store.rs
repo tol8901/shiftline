@@ -36,17 +36,17 @@ fn entry_for(account: &str) -> Result<keyring::Entry, String> {
 fn friendly_unavailable_reason(err: &keyring::Error) -> String {
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        return format!(
+        format!(
             "Linux Secret Service (GNOME Keyring / KWallet) is unavailable ({}). You can still use manual encrypted export/restore or opt into scheduled unencrypted backups.",
             err
-        );
+        )
     }
     #[cfg(target_os = "macos")]
     {
-        return format!(
+        format!(
             "macOS Keychain access was unavailable or denied ({}). You can still use manual encrypted export/restore or opt into scheduled unencrypted backups.",
             err
-        );
+        )
     }
     #[cfg(windows)]
     {
