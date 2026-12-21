@@ -211,28 +211,28 @@ pub fn install_power_resume_hook(window: &WebviewWindow) {
     ) -> LRESULT {
         if msg == WM_POWERBROADCAST {
             let event = wparam as u32;
-            if event == PBT_APMRESUMEAUTOMATIC || event == PBT_APMRESUMESUSPEND {
-                if dw_ref_data != 0 {
-                    let win = &*(dw_ref_data as *const WebviewWindow);
-                    let _ = win.emit("shiftline://power-resume", ());
-                }
+            if (event == PBT_APMRESUMEAUTOMATIC || event == PBT_APMRESUMESUSPEND)
+                && dw_ref_data != 0
+            {
+                let win = &*(dw_ref_data as *const WebviewWindow);
+                let _ = win.emit("shiftline://power-resume", ());
             }
         } else if msg == WM_SHIFTLINE_NOTIFY {
             let notif_event = (lparam as u32) & 0xFFFF;
-            if notif_event == NIN_BALLOONUSERCLICK || notif_event == WM_LBUTTONDBLCLK {
-                if dw_ref_data != 0 {
-                    let win = &*(dw_ref_data as *const WebviewWindow);
-                    let _ = win.unminimize();
-                    let _ = win.show();
-                    let _ = win.set_focus();
-                    let ticket_id = win
-                        .state::<AppRuntimeState>()
-                        .last_notified_ticket_id
-                        .lock()
-                        .ok()
-                        .and_then(|g| g.clone());
-                    let _ = win.emit("shiftline://notification-clicked", ticket_id);
-                }
+            if (notif_event == NIN_BALLOONUSERCLICK || notif_event == WM_LBUTTONDBLCLK)
+                && dw_ref_data != 0
+            {
+                let win = &*(dw_ref_data as *const WebviewWindow);
+                let _ = win.unminimize();
+                let _ = win.show();
+                let _ = win.set_focus();
+                let ticket_id = win
+                    .state::<AppRuntimeState>()
+                    .last_notified_ticket_id
+                    .lock()
+                    .ok()
+                    .and_then(|g| g.clone());
+                let _ = win.emit("shiftline://notification-clicked", ticket_id);
             }
         } else if msg == WM_QUERYENDSESSION {
             if dw_ref_data != 0 {
@@ -302,7 +302,7 @@ pub fn open_folder_in_file_manager(dir: &Path) -> Result<(), String> {
             .arg(&clean)
             .spawn()
             .map_err(|e| format!("Failed to open Explorer: {}", e))?;
-        return Ok(());
+        Ok(())
     }
 
     #[cfg(target_os = "macos")]
@@ -311,7 +311,7 @@ pub fn open_folder_in_file_manager(dir: &Path) -> Result<(), String> {
             .arg(&clean)
             .spawn()
             .map_err(|e| format!("Failed to open Finder: {}", e))?;
-        return Ok(());
+        Ok(())
     }
 
     #[cfg(all(unix, not(target_os = "macos")))]
@@ -320,7 +320,7 @@ pub fn open_folder_in_file_manager(dir: &Path) -> Result<(), String> {
             .arg(&clean)
             .spawn()
             .map_err(|e| format!("Failed to open file manager: {}", e))?;
-        return Ok(());
+        Ok(())
     }
 }
 

@@ -79,10 +79,14 @@ Windows 11 **Smart App Control** or enterprise **WDAC / AppLocker** can block fr
 
 Shiftline includes GitHub Actions workflows optimized for free-tier runner usage (`concurrency` cancellation, `paths-ignore` for doc-only changes, and Rust dependency caching):
 
+- **Security & SonarQube Gate (`.github/workflows/security-and-sonar.yml`):**
+  - Runs SonarQube Cloud SAST scanning with a blocking Quality Gate (`SonarQube Quality Gate`) on every PR, push to `main`, and `v*` tag.
+  - Runs `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, and RustSec vulnerability auditing (`cargo audit`) on every PR, push to `main`, and `v*` tag.
 - **CI (`.github/workflows/ci.yml`):**
   - Runs `cargo test --locked` on Linux (`ubuntu-22.04`) and Windows (`windows-latest`), plus `tests/run-frontend-tests.ps1` (unit + live-DOM E2E suite) on Windows.
   - Runs `test-macos` (`macos-latest`) on pull requests and manual `workflow_dispatch` (conserving 10× macOS runner minutes on routine commits).
-- **Release (`.github/workflows/release.yml`):** Triggered by pushing a `v*` tag (e.g. `git tag v0.4.0 && git push origin v0.4.0`) or manually via **Actions → Release → Run workflow**:
+- **Release (`.github/workflows/release.yml`):** Triggered by pushing a `v*` tag (e.g. `git tag v0.5.0 && git push origin v0.5.0`) or manually via **Actions → Release → Run workflow**:
+  - **Mandatory pre-release gate:** Automatically runs both `sonarqube-gate` (SonarQube Quality Gate) and `rust-security-audit` (`cargo clippy -D warnings`, `cargo test`, `cargo audit`) before any platform build job starts — no `.exe`, `.dmg`, `.deb`, or `.rpm` artifact can be built or published if either check fails.
   - Builds Windows 11 `Shiftline_<ver>_x64-setup.exe` + portable `shiftline.exe` on `windows-latest`.
   - Builds macOS Universal `Shiftline_<ver>_universal.dmg` (`aarch64-apple-darwin` + `x86_64-apple-darwin`) on `macos-latest`.
   - Builds Ubuntu/Debian `Shiftline_<ver>_amd64.deb` on `ubuntu-22.04` (glibc 2.35) and runs a live Xvfb headless smoke test + screenshot.
@@ -91,5 +95,19 @@ Shiftline includes GitHub Actions workflows optimized for free-tier runner usage
   - Optional macOS signing & notarization activates automatically if `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, and `APPLE_TEAM_ID` repository secrets are configured.
 
 ## Pre-release verification
+
+Before tagging a release (`git tag vX.Y.Z`), run the local pre-release security scan script:
+
+```powershell
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -File scripts/local-security-scan.ps1
+```
+
+```bash
+# macOS / Linux (Bash)
+./scripts/local-security-scan.sh
+```
+
+The script verifies `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, `cargo audit`, frontend tests (on Windows), and `sonar analyze secrets` (plus optional local Docker SonarQube scanning when `LOCAL_SONAR_TOKEN` is set). Once tagged and pushed, GitHub Actions automatically re-enforces SonarQube Cloud SAST and Rust security checks before publishing release artifacts.
 
 Follow the full Windows 11 QA checklist in [WINDOWS-11-BEST-PRACTICES.md](WINDOWS-11-BEST-PRACTICES.md#windows-11-release-qa-checklist), including the Process Monitor zero-network check.

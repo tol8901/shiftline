@@ -1,7 +1,7 @@
 use chrono::Local;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::fs::{self, File};
+use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 #[cfg(windows)]
@@ -102,6 +102,13 @@ pub fn atomic_write_bytes(target: &Path, bytes: &[u8]) -> Result<(), String> {
 }
 
 pub fn write_file_atomic_resilient(target: &Path, bytes: &[u8]) -> Result<(), String> {
+    if fs::symlink_metadata(target).is_ok_and(|meta| meta.file_type().is_symlink()) {
+        return Err(format!(
+            "Refusing to overwrite symbolic link at {}",
+            clean_display_path(target)
+        ));
+    }
+
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent)
             .map_err(|e| format!("Failed to create directory {}: {}", clean_display_path(parent), e))?;
@@ -116,7 +123,10 @@ pub fn write_file_atomic_resilient(target: &Path, bytes: &[u8]) -> Result<(), St
     let tmp_path = target.with_file_name(tmp_name);
 
     {
-        let mut file = File::create(&tmp_path)
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp_path)
             .map_err(|e| format!("Failed to create temp file {}: {}", clean_display_path(&tmp_path), e))?;
 
         #[cfg(unix)]

@@ -4,7 +4,7 @@
 
 1. **Single feature branch per feature:** Never commit feature work directly to `main`. Create one dedicated feature branch from an up-to-date `main` (e.g., `feat/<short-name>`, `fix/<short-name>`) containing all phases of the feature as clean, atomic commits.
 2. **Pull Request required:** Push the feature branch and open a single Pull Request targeting `main`.
-3. **Cross-platform CI & SonarQube Quality Gate:** All required GitHub Actions checks (Windows, Linux, macOS via `ci.yml`, and the mandatory `SonarQube Quality Gate` via `sonarqube.yml`) must pass on the PR before merging, and `release.yml` enforces a pre-release `SonarQube Quality Gate` before building or publishing release artifacts.
+3. **Cross-platform CI & Security Quality Gates:** All required GitHub Actions checks (Windows, Linux, macOS via `ci.yml`, plus the mandatory `SonarQube Quality Gate` and `Rust Security Audit, Clippy & Tests` via `security-and-sonar.yml`) must pass on the PR before merging, and `release.yml` enforces both the pre-release `SonarQube Quality Gate` and `Rust Security Audit & Clippy` before building or publishing release artifacts.
 4. **Merge & post-merge testing:** Merge the PR into `main`, sync local `main`, delete the merged feature branch, and run post-merge verification (CI on `main` and local/release tests as applicable).
 
 ## Core Architectural Invariants
@@ -12,3 +12,4 @@
 - **Strictly local-only / zero network:** Never introduce outbound network calls, telemetry, remote fonts/CDNs, cloud SDKs, or auto-updaters. Keep Tauri webview permissions scoped to `core:default`.
 - **Cross-platform support:** Every feature must compile and behave cleanly on Windows 11 (`x64`), macOS (`universal-apple-darwin`), Linux Ubuntu/Debian (`.deb`), and Linux RHEL/Fedora (`.rpm`).
 - **Preserve crash-recovery safety:** Keep local shift-start recovery snapshots inside the local app data folder intact, and keep optional Backup & Restore features opt-in by default.
+- **Permanent Security & Quality Standards:** Follow all mandatory rules in [docs/SECURITY-STANDARDS.md](docs/SECURITY-STANDARDS.md) (strict CSP, symlink-safe atomic I/O, zero Clippy `-D warnings`, clean `cargo audit`, SonarQube Quality Gate = Passed / Security Rating = A, and zero `// NOSONAR` or `#[allow(...)]` suppressions).

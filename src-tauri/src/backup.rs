@@ -83,10 +83,11 @@ pub fn list_backups(backup_dir: &Path) -> Vec<BackupEntry> {
 
     let mut list = Vec::new();
     for entry in entries.flatten() {
-        let path = entry.path();
-        if !path.is_file() {
+        let is_regular_file = entry.file_type().map(|ft| ft.is_file()).unwrap_or(false);
+        if !is_regular_file {
             continue;
         }
+        let path = entry.path();
         let filename = match path.file_name().and_then(|n| n.to_str()) {
             Some(name) if name.starts_with(BACKUP_PREFIX) && name.ends_with(".json") => {
                 name.to_string()
@@ -169,10 +170,11 @@ pub fn list_managed_backups(backup_dir: &Path) -> Vec<ManagedBackupEntry> {
 
     let mut list = Vec::new();
     for entry in entries.flatten() {
-        let path = entry.path();
-        if !path.is_file() {
+        let is_regular_file = entry.file_type().map(|ft| ft.is_file()).unwrap_or(false);
+        if !is_regular_file {
             continue;
         }
+        let path = entry.path();
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
             continue;
         };

@@ -1,7 +1,7 @@
 use chrono::{Local, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, State, WebviewWindow};
@@ -498,7 +498,7 @@ pub async fn restore_backup_file(
     .map_err(|e| format!("Restore backup task failed: {}", e))?
 }
 
-fn build_scheduled_backup_status(data_dir: &PathBuf) -> ScheduledBackupStatusResponse {
+fn build_scheduled_backup_status(data_dir: &Path) -> ScheduledBackupStatusResponse {
     let config = backup_config::load_backup_config(data_dir);
     let keyring_status = keyring_store::check_status();
     let dest = config.destination_dir.trim();
@@ -627,7 +627,7 @@ pub async fn clear_stored_backup_secret() -> Result<(), String> {
 }
 
 fn execute_managed_backup_into_config(
-    data_dir: &PathBuf,
+    data_dir: &Path,
     cfg: &mut BackupConfig,
     state: &Value,
 ) -> BackupRunResult {
@@ -827,7 +827,7 @@ pub fn confirm_close_window(
     let _ = window.close();
 }
 
-fn resolve_optional_backup_dir(data_dir: &PathBuf, custom: Option<&str>) -> PathBuf {
+fn resolve_optional_backup_dir(data_dir: &Path, custom: Option<&str>) -> PathBuf {
     if let Some(c) = custom {
         let trimmed = c.trim();
         if !trimmed.is_empty() {

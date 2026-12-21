@@ -16,7 +16,7 @@ This one-page summary supports company IT and security approval for installing *
 | **Content Security Policy** | `default-src 'self'; connect-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'` |
 | **WebView navigation lock** | Native Rust `on_navigation` guard rejects any navigation outside local Tauri origins (`http://tauri.localhost`, `tauri://`, `about:blank`). |
 | **Plugin surface** | Only `core:default` capability on `main` window + native OS file/folder dialogs (`tauri-plugin-dialog`) and single-instance mutex (`tauri-plugin-single-instance`). No `tauri-plugin-http`, `tauri-plugin-fs`, `tauri-plugin-shell`, or `tauri-plugin-updater`. |
-| **Opt-in Local Backup & Restore** | Disabled (`Off`) by default. Users may manually export or enable scheduled backups to a chosen directory in either **Encrypted (`.slbak`, recommended default)** using pure-Rust `Argon2id` + `XChaCha20-Poly1305` (with zero hardcoded keys and zero plaintext customer/ticket metadata leaks) or **Unencrypted (`.json`)** with a `SHA-256` integrity checksum and explicit plaintext warning. Shiftline performs write-only local filesystem exports and never makes cloud API or network calls. |
+| **Opt-in Local Backup & Restore** | Disabled (`Off`) by default. Users may manually export or enable scheduled backups to a chosen directory in either **Encrypted (`.slbak`, recommended default)** using pure-Rust `Argon2id` + `XChaCha20-Poly1305` (with zero hardcoded keys and zero plaintext customer/ticket metadata leaks) or **Unencrypted (`.json`)** with a `SHA-256` integrity checksum and explicit plaintext warning. All writes use symlink-hardened atomic temp-file creation (`create_new`) and rename; directory scans/pruning never follow symlinks. Shiftline performs write-only local filesystem exports and never makes cloud API or network calls. |
 | **OS Credential Store (Optional)** | Used **only** when the user explicitly enables scheduled **encrypted** backups: caches the user's passphrase or Recovery Key locally via Windows Credential Manager, macOS Keychain, or Linux Secret Service (`org.freedesktop.secrets` over local Unix D-Bus socket — zero network sockets). Gracefully falls back when unavailable on minimal Linux desktops. |
 | **Cloud-sync protection (NFR-L4)** | Live state (`data.json`) defaults strictly to non-roaming local app data (`%LOCALAPPDATA%` / `~/Library/Application Support` / `~/.local/share`). Selecting a cloud-synced folder (OneDrive, Dropbox, Google Drive, iCloud, Linux GVFS) displays encrypted reassurance in `.slbak` mode or requires explicit warning confirmation in unencrypted `.json` mode. |
 | **Unix file permissions** | On macOS and Linux, Shiftline writes `data.json`, `backup-config.json`, `data.pre-restore.json`, and backup files with `0600` (`rw-------`) owner-only permissions. |
@@ -36,6 +36,14 @@ This one-page summary supports company IT and security approval for installing *
 - **Windows services / drivers / scheduled tasks:** None.
 - **Registry footprint:** Standard per-user uninstall entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\` only (no `HKLM` writes).
 - **Uninstall behavior:** Removes program binaries and shortcuts only; preserves `%LOCALAPPDATA%\Shiftline\data.json`.
+
+## Continuous Security Assurance & Pre-Release Quality Gate
+
+Shiftline enforces automated security and code-quality checks strictly at dev/CI time (never in the runtime application):
+
+- **Continuous SAST (SonarQube Cloud):** Every pull request, commit to `main`, and release tag is scanned by SonarQube Cloud with a blocking Quality Gate (`Security Rating A`, zero open vulnerabilities or bugs). Public live dashboard: https://sonarcloud.io/summary/new_code?id=tol8901_shiftline
+- **Rust Dependency & Static Safety Audits:** Every PR and release tag runs `cargo clippy --all-targets --locked -- -D warnings`, the full cross-platform test suite, and RustSec vulnerability auditing (`cargo audit`), backed by weekly Dependabot security update PRs for Rust crates and GitHub Actions.
+- **Automated Pre-Release Gating:** `.github/workflows/release.yml` requires both the SonarQube Quality Gate and Rust Security Audit jobs to pass before any Windows (`.exe`), macOS (`.dmg`), or Linux (`.deb`/`.rpm`) release artifact can be built or published.
 
 ## Verification Guidance for IT
 

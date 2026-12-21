@@ -1,5 +1,12 @@
 # Shiftline
 
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=tol8901_shiftline&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=tol8901_shiftline)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=tol8901_shiftline&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=tol8901_shiftline)
+[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=tol8901_shiftline&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=tol8901_shiftline)
+[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=tol8901_shiftline&metric=bugs)](https://sonarcloud.io/summary/new_code?id=tol8901_shiftline)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=tol8901_shiftline&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=tol8901_shiftline)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 > A local-only, PSA-agnostic shift notepad for MSP engineers.
 
 ## Download (Windows 11, macOS & Linux)
@@ -91,6 +98,8 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 |---|---|
 | [LICENSE](LICENSE) | MIT License |
 | [PRIVACY.md](PRIVACY.md) | Privacy Policy (100% local-only, zero telemetry, zero network requests) |
+| [SECURITY.md](SECURITY.md) | Vulnerability reporting policy (GitHub Security Advisories) and supported versions |
+| [SECURITY-STANDARDS.md](docs/SECURITY-STANDARDS.md) | Permanent security, SAST, Tauri perimeter, and safe file I/O guardrails |
 | [REQUIREMENTS.md](docs/REQUIREMENTS.md) | Functional and non-functional requirements with IDs, priorities and acceptance criteria |
 | [DATA-MODEL.md](docs/DATA-MODEL.md) | Entities, fields, shift logic, storage file and JSON format |
 | [BACKUP-RESTORE-SPEC.md](docs/BACKUP-RESTORE-SPEC.md) | Local Backup & Restore specification (Encrypted `.slbak` & Unencrypted `.json`, scheduling, OS keyring, restore) |
@@ -120,6 +129,6 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 | **Next action** | Free text describing what needs to be done on the ticket |
 | **Complete** | I closed the ticket in the app (by hand) |
 
-## License & Privacy
+## License
 
-Shiftline is released under the [MIT License](LICENSE). See [PRIVACY.md](PRIVACY.md) for our zero-network, zero-data-collection privacy policy.
+Distributed under the [MIT License](LICENSE). See [PRIVACY.md](PRIVACY.md) for the privacy policy and [SECURITY.md](SECURITY.md) for security reporting.
