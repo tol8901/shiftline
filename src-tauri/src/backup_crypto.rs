@@ -6,8 +6,8 @@ use chrono::{SecondsFormat, Utc};
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
-use rand::rngs::OsRng;
-use rand::RngCore;
+use rand::rngs::SysRng;
+use rand::TryRng;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
@@ -108,7 +108,9 @@ pub struct BackupInspection {
 /// Generates a high-entropy, human-readable Recovery Key (`SHFT-XXXX-XXXX-XXXX-XXXX`, 80 bits of OS CSPRNG entropy).
 pub fn generate_recovery_key() -> String {
     let mut raw = [0u8; 16];
-    OsRng.fill_bytes(&mut raw);
+    SysRng
+        .try_fill_bytes(&mut raw)
+        .expect("OS CSPRNG unavailable for Recovery Key generation");
     let mut out = String::with_capacity(24);
     out.push_str("SHFT");
     for (idx, b) in raw.iter().enumerate() {
@@ -315,14 +317,18 @@ pub(crate) fn seal_encrypted_backup_with_params(
 
     let mut salt = [0u8; 16];
     let mut nonce_bytes = [0u8; 24];
-    OsRng.fill_bytes(&mut salt);
-    OsRng.fill_bytes(&mut nonce_bytes);
+    SysRng
+        .try_fill_bytes(&mut salt)
+        .map_err(|e| format!("Failed to generate cryptographic salt from OS CSPRNG: {}", e))?;
+    SysRng
+        .try_fill_bytes(&mut nonce_bytes)
+        .map_err(|e| format!("Failed to generate cryptographic nonce from OS CSPRNG: {}", e))?;
 
     let key = derive_key_argon2id(trimmed_secret, &salt, memory_kib, iterations, parallelism)?;
     let cipher = XChaCha20Poly1305::new((&*key).into());
-    let nonce = XNonce::from_slice(&nonce_bytes);
+    let nonce = XNonce::from(nonce_bytes);
     let ciphertext = cipher
-        .encrypt(nonce, compressed.as_slice())
+        .encrypt(&nonce, compressed.as_slice())
         .map_err(|_| "Failed to encrypt backup payload.".to_string())?;
 
     let envelope = EncryptedBackupEnvelope {
@@ -499,8 +505,9 @@ pub fn open_encrypted_backup(raw: &[u8], secret: &str) -> Result<Value, String> 
     )?;
 
     let cipher = XChaCha20Poly1305::new((&*key).into());
-    let nonce = XNonce::from_slice(&nonce_bytes);
-    let compressed = Zeroizing::new(cipher.decrypt(nonce, ciphertext.as_slice()).map_err(|_| {
+    let nonce = XNonce::try_from(nonce_bytes.as_slice())
+        .map_err(|_| "Backup cipher nonce has invalid length.".to_string())?;
+    let compressed = Zeroizing::new(cipher.decrypt(&nonce, ciphertext.as_slice()).map_err(|_| {
         "Decryption failed: wrong passphrase / Recovery Key, or backup file has been modified or corrupted."
             .to_string()
     })?);
@@ -728,7 +735,8 @@ mod tests {
         let cipher = XChaCha20Poly1305::new((&*key).into());
         let payload = br#"{"data":{"customers":[],"schemaVersion":1,"tickets":[]},"preferences":{}}"#;
         let compressed = gzip_compress(payload).unwrap();
-        let ct = cipher.encrypt(XNonce::from_slice(nonce_bytes), compressed.as_slice()).unwrap();
+        let nonce = XNonce::from(*nonce_bytes);
+        let ct = cipher.encrypt(&nonce, compressed.as_slice()).unwrap();
 
         let env = EncryptedBackupEnvelope {
             format: BACKUP_FORMAT.to_string(),
