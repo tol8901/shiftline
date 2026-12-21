@@ -39,6 +39,12 @@ Same codebase packaged natively for Linux workstations:
 - **RHEL-based (`.rpm`)** built in Fedora 40 (`glibc 2.39`, `webkit2gtk4.1`) for RHEL 10, Rocky Linux 10, AlmaLinux 10, and Fedora 40+.
 - Data in `$XDG_DATA_HOME/Shiftline/` (`~/.local/share/Shiftline/`), atomic POSIX rename, `xdg-open` folder opener, `notify-send` local follow-up notifications, suspend/resume wake detector, and GNOME Online Accounts GVFS cloud-sync guard.
 
+### Phase 5: Local Backup & Restore (Encrypted & Unencrypted) — *Implemented (`v0.5.0`)*
+
+Strictly zero-network, opt-in portable backup and restore across Windows 11, macOS, and Linux:
+- Choice of **Encrypted (`.slbak`, recommended default)** using `Argon2id` + `XChaCha20-Poly1305` AEAD + gzip compression (with passphrase or OS-CSPRNG Recovery Key `SHFT-XXXX-XXXX-XXXX-XXXX`) or **Unencrypted (`.json`)** with `SHA-256` integrity checksum and explicit plaintext warning.
+- Cross-platform OS credential store caching (Windows Credential Manager, macOS Keychain, Linux Secret Service via pure-Rust D-Bus with graceful headless fallback), change-aware overdue scheduler (`Off / Daily / Weekly / Monthly / On New Shift`), Day-1 round-trip verification, rolling 15-snapshot retention, `data.pre-restore.json` safety copy, first-run restore entry point, and passive failure reporting.
+
 *(Mobile platforms are intentionally out of scope — Shiftline is a workstation-only desktop app so customer ticket data never needs to leave the work computer.)*
 
 ## Technology
