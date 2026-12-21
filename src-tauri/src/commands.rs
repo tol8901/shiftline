@@ -8,6 +8,7 @@ use tauri::{AppHandle, State, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
 use crate::backup::{self, BackupEntry, BACKUP_PREFIX};
+use crate::backup_crypto::{self, BackupInspection, BackupMode};
 use crate::cloud_guard::{self, CloudSyncCheck};
 use crate::storage::{self, clean_display_path, LoadStateResponse};
 use crate::win_platform;
@@ -49,6 +50,36 @@ pub struct ImportDialogResponse {
 pub struct ExportDialogResponse {
     pub cancelled: bool,
     pub path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PickRestoreBackupResponse {
+    pub cancelled: bool,
+    pub path: Option<String>,
+    pub filename: Option<String>,
+    pub inspection: Option<BackupInspection>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviewRestoreBackupResponse {
+    pub filename: String,
+    pub format_kind: String,
+    pub encrypted: bool,
+    pub created_at: Option<String>,
+    pub customer_count: usize,
+    pub ticket_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreBackupFileResponse {
+    pub data: Value,
+    pub filename: String,
+    pub format_kind: String,
+    pub encrypted: bool,
+    pub pre_restore_path: Option<String>,
 }
 
 #[tauri::command]
@@ -245,6 +276,193 @@ pub async fn import_data_dialog(app: AppHandle) -> Result<ImportDialogResponse, 
     })
     .await
     .map_err(|e| format!("Import dialog task failed: {}", e))?
+}
+
+#[tauri::command]
+pub fn generate_recovery_key() -> String {
+    backup_crypto::generate_recovery_key()
+}
+
+#[tauri::command]
+pub async fn export_backup_dialog(
+    app: AppHandle,
+    state: Value,
+    mode: String,
+    secret: Option<String>,
+) -> Result<ExportDialogResponse, String> {
+    let parsed_mode = BackupMode::from_str_opt(&mode)
+        .ok_or_else(|| format!("Unsupported backup mode \"{}\".", mode))?;
+
+    if parsed_mode == BackupMode::Encrypted {
+        let s = secret.as_deref().unwrap_or("").trim();
+        if s.is_empty() {
+            return Err("Passphrase or Recovery Key is required for encrypted backups.".to_string());
+        }
+    }
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let stamp = Local::now().format("%Y-%m-%d_%H%M%S");
+        let (default_name, filter_name, filter_ext) = match parsed_mode {
+            BackupMode::Encrypted => (
+                format!("shiftline-{}.slbak", stamp),
+                "Shiftline Encrypted Backup",
+                &["slbak"][..],
+            ),
+            BackupMode::Unencrypted => (
+                format!("shiftline-{}.json", stamp),
+                "Shiftline Unencrypted Backup (JSON)",
+                &["json"][..],
+            ),
+        };
+
+        let picked = app
+            .dialog()
+            .file()
+            .set_title("Export Shiftline backup")
+            .set_file_name(&default_name)
+            .add_filter(filter_name, filter_ext)
+            .blocking_save_file();
+
+        match picked {
+            Some(FilePath::Path(dest)) => {
+                let bytes = backup_crypto::seal_backup(&state, parsed_mode, secret.as_deref())?;
+                storage::write_file_atomic_resilient(&dest, &bytes)?;
+                Ok(ExportDialogResponse {
+                    cancelled: false,
+                    path: Some(clean_display_path(&dest)),
+                })
+            }
+            _ => Ok(ExportDialogResponse {
+                cancelled: true,
+                path: None,
+            }),
+        }
+    })
+    .await
+    .map_err(|e| format!("Export backup dialog task failed: {}", e))?
+}
+
+#[tauri::command]
+pub async fn pick_restore_backup_dialog(
+    app: AppHandle,
+) -> Result<PickRestoreBackupResponse, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let picked = app
+            .dialog()
+            .file()
+            .set_title("Restore Shiftline backup")
+            .add_filter("Shiftline Backups (*.slbak, *.json)", &["slbak", "json"])
+            .blocking_pick_file();
+
+        match picked {
+            Some(FilePath::Path(src)) => {
+                let raw = std::fs::read(&src).map_err(|e| {
+                    format!("Could not read file {}: {}", clean_display_path(&src), e)
+                })?;
+                let inspection = backup_crypto::inspect_backup_bytes(&raw)?;
+                let filename = src
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .map(|s| s.to_string());
+
+                Ok(PickRestoreBackupResponse {
+                    cancelled: false,
+                    path: Some(clean_display_path(&src)),
+                    filename,
+                    inspection: Some(inspection),
+                })
+            }
+            _ => Ok(PickRestoreBackupResponse {
+                cancelled: true,
+                path: None,
+                filename: None,
+                inspection: None,
+            }),
+        }
+    })
+    .await
+    .map_err(|e| format!("Restore dialog task failed: {}", e))?
+}
+
+#[tauri::command]
+pub async fn preview_restore_backup(
+    path: String,
+    secret: Option<String>,
+) -> Result<PreviewRestoreBackupResponse, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let src = PathBuf::from(&path);
+        let raw = std::fs::read(&src)
+            .map_err(|e| format!("Could not read backup {}: {}", clean_display_path(&src), e))?;
+        let (raw_state, inspection) = backup_crypto::open_any_backup(&raw, secret.as_deref())?;
+        let validated = storage::validate_and_migrate_restored_state(raw_state, None)?;
+
+        let customer_count = validated
+            .get("customers")
+            .and_then(|v| v.as_array())
+            .map(|a| a.len())
+            .unwrap_or(0);
+        let ticket_count = validated
+            .get("tickets")
+            .and_then(|v| v.as_array())
+            .map(|a| a.len())
+            .unwrap_or(0);
+        let filename = src
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("backup")
+            .to_string();
+
+        Ok(PreviewRestoreBackupResponse {
+            filename,
+            format_kind: inspection.format_kind,
+            encrypted: inspection.encrypted,
+            created_at: inspection.created_at,
+            customer_count,
+            ticket_count,
+        })
+    })
+    .await
+    .map_err(|e| format!("Preview backup task failed: {}", e))?
+}
+
+#[tauri::command]
+pub async fn restore_backup_file(
+    runtime: State<'_, AppRuntimeState>,
+    path: String,
+    secret: Option<String>,
+) -> Result<RestoreBackupFileResponse, String> {
+    let data_dir = runtime.data_dir.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let src = PathBuf::from(&path);
+        let raw = std::fs::read(&src)
+            .map_err(|e| format!("Could not read backup {}: {}", clean_display_path(&src), e))?;
+        let (raw_state, inspection) = backup_crypto::open_any_backup(&raw, secret.as_deref())?;
+
+        let local_backup_folder = storage::read_existing_backup_folder(&data_dir);
+        let validated = storage::validate_and_migrate_restored_state(
+            raw_state,
+            local_backup_folder.as_deref(),
+        )?;
+
+        let pre_restore_path = storage::write_pre_restore_safety_copy(&data_dir)?;
+        storage::save_data_file(&data_dir, &validated)?;
+
+        let filename = src
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("backup")
+            .to_string();
+
+        Ok(RestoreBackupFileResponse {
+            data: validated,
+            filename,
+            format_kind: inspection.format_kind,
+            encrypted: inspection.encrypted,
+            pre_restore_path,
+        })
+    })
+    .await
+    .map_err(|e| format!("Restore backup task failed: {}", e))?
 }
 
 #[tauri::command]

@@ -1,4 +1,5 @@
 mod backup;
+mod backup_crypto;
 mod cloud_guard;
 mod commands;
 mod storage;
@@ -208,6 +209,11 @@ pub fn run() {
             commands::choose_backup_folder,
             commands::export_data_dialog,
             commands::import_data_dialog,
+            commands::generate_recovery_key,
+            commands::export_backup_dialog,
+            commands::pick_restore_backup_dialog,
+            commands::preview_restore_backup,
+            commands::restore_backup_file,
             commands::set_window_theme,
             commands::show_main_window,
             commands::send_followup_notification,

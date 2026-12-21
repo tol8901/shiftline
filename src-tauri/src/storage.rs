@@ -13,6 +13,7 @@ use crate::backup::{self, BackupEntry};
 
 pub const CURRENT_SCHEMA_VERSION: u64 = 1;
 pub const DATA_FILE_NAME: &str = "data.json";
+pub const PRE_RESTORE_FILE_NAME: &str = "data.pre-restore.json";
 pub const WINDOW_STATE_FILE_NAME: &str = "window-state.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -91,35 +92,70 @@ pub fn clean_display_path(path: &Path) -> String {
     }
 }
 
-/// Atomic file write safe on Windows / NTFS (NFR-R2):
-/// 1. Write to `<target>.tmp` in the same directory (same volume).
-/// 2. Flush buffers to disk (`sync_all`) and close the handle.
-/// 3. Atomically replace `<target>` via `MoveFileExW` (with transient lock retry for Windows Defender).
+/// Atomic file write safe on Windows / NTFS, macOS / APFS, and Linux / POSIX & FUSE/GVFS:
+/// 1. Write to a unique temporary file in the destination directory (same volume/mount).
+/// 2. Apply restrictive `0600` permissions on Unix.
+/// 3. Flush buffers to disk (`sync_all`, tolerating FUSE/GVFS filesystems that return EINVAL/EOPNOTSUPP).
+/// 4. Atomically replace `<target>` via `MoveFileExW` (with transient lock retry on Windows) or `fs::rename` (Unix).
 pub fn atomic_write_bytes(target: &Path, bytes: &[u8]) -> Result<(), String> {
+    write_file_atomic_resilient(target, bytes)
+}
+
+pub fn write_file_atomic_resilient(target: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent)
             .map_err(|e| format!("Failed to create directory {}: {}", clean_display_path(parent), e))?;
     }
 
-    let tmp_name = format!(
-        "{}.tmp",
-        target
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("data.json")
-    );
+    let suffix: u32 = rand::random();
+    let base_name = target
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("data.json");
+    let tmp_name = format!(".shiftline-{}-{}-{:08x}.tmp", base_name, std::process::id(), suffix);
     let tmp_path = target.with_file_name(tmp_name);
 
     {
         let mut file = File::create(&tmp_path)
             .map_err(|e| format!("Failed to create temp file {}: {}", clean_display_path(&tmp_path), e))?;
-        file.write_all(bytes)
-            .map_err(|e| format!("Failed to write temp file: {}", e))?;
-        file.sync_all()
-            .map_err(|e| format!("Failed to flush temp file to disk: {}", e))?;
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = file.set_permissions(fs::Permissions::from_mode(0o600));
+        }
+
+        if let Err(e) = file.write_all(bytes) {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(format!("Failed to write temp file: {}", e));
+        }
+        if let Err(e) = file.flush() {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(format!("Failed to flush temp file: {}", e));
+        }
+        if let Err(e) = file.sync_all() {
+            let ignorable_fsync = is_ignorable_fsync_error(&e);
+            if !ignorable_fsync {
+                let _ = fs::remove_file(&tmp_path);
+                return Err(format!("Failed to sync temp file to disk: {}", e));
+            }
+        }
     } // File handle explicitly closed before Windows rename.
 
     replace_file_atomic(&tmp_path, target)
+}
+
+#[cfg(unix)]
+fn is_ignorable_fsync_error(err: &std::io::Error) -> bool {
+    matches!(
+        err.kind(),
+        std::io::ErrorKind::Unsupported | std::io::ErrorKind::InvalidInput
+    ) || matches!(err.raw_os_error(), Some(22) | Some(45) | Some(95))
+}
+
+#[cfg(not(unix))]
+fn is_ignorable_fsync_error(_err: &std::io::Error) -> bool {
+    false
 }
 
 #[cfg(windows)]
@@ -290,6 +326,86 @@ pub fn save_data_file(data_dir: &Path, state: &Value) -> Result<(), String> {
     atomic_write_bytes(&data_path, &bytes)
 }
 
+/// Saves a local safety copy (`data.pre-restore.json`) inside `data_dir` before overwriting an existing non-empty `data.json`.
+pub fn write_pre_restore_safety_copy(data_dir: &Path) -> Result<Option<String>, String> {
+    let data_path = data_dir.join(DATA_FILE_NAME);
+    if !data_path.exists() {
+        return Ok(None);
+    }
+    let existing = fs::read(&data_path)
+        .map_err(|e| format!("Could not read current data.json before restore: {}", e))?;
+    if existing.is_empty() {
+        return Ok(None);
+    }
+    let safety_path = data_dir.join(PRE_RESTORE_FILE_NAME);
+    write_file_atomic_resilient(&safety_path, &existing)?;
+    Ok(Some(clean_display_path(&safety_path)))
+}
+
+/// Validates restored state JSON against the Shiftline schema, runs version migration if older,
+/// and preserves the current machine's local `backupFolder` (never adopting foreign OS paths).
+pub fn validate_and_migrate_restored_state(
+    mut state: Value,
+    preserve_local_backup_folder: Option<&str>,
+) -> Result<Value, String> {
+    let Some(obj) = state.as_object_mut() else {
+        return Err("Restored backup state must be a JSON object.".to_string());
+    };
+
+    let has_customers = obj.get("customers").and_then(|v| v.as_array()).is_some();
+    let has_tickets = obj.get("tickets").and_then(|v| v.as_array()).is_some();
+    if !has_customers || !has_tickets {
+        return Err("Backup data is missing required Shiftline customers/tickets fields.".to_string());
+    }
+
+    let version = obj
+        .get("schemaVersion")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(1);
+
+    if version > CURRENT_SCHEMA_VERSION {
+        return Err(format!(
+            "Backup uses schemaVersion {}, which is newer than this version of Shiftline (supports up to v{}). Update Shiftline before restoring.",
+            version, CURRENT_SCHEMA_VERSION
+        ));
+    }
+
+    if version < CURRENT_SCHEMA_VERSION {
+        obj.insert(
+            "schemaVersion".to_string(),
+            Value::from(CURRENT_SCHEMA_VERSION),
+        );
+    }
+
+    if let Some(settings) = obj.get_mut("settings").and_then(|v| v.as_object_mut()) {
+        match preserve_local_backup_folder {
+            Some(local_dir) if !local_dir.trim().is_empty() => {
+                settings.insert(
+                    "backupFolder".to_string(),
+                    Value::String(local_dir.trim().to_string()),
+                );
+            }
+            _ => {
+                settings.remove("backupFolder");
+            }
+        }
+    }
+
+    Ok(state)
+}
+
+/// Reads the current machine's legacy `settings.backupFolder` from `data.json` if present.
+pub fn read_existing_backup_folder(data_dir: &Path) -> Option<String> {
+    let data_path = data_dir.join(DATA_FILE_NAME);
+    let raw = fs::read(data_path).ok()?;
+    let val: Value = serde_json::from_slice(&raw).ok()?;
+    val.get("settings")
+        .and_then(|s| s.get("backupFolder"))
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
 pub fn resolve_backup_dir_from_state(data_dir: &Path, state: &Value) -> PathBuf {
     if let Some(custom) = state
         .get("settings")
@@ -377,5 +493,40 @@ mod tests {
         assert!(loaded.data.is_none());
         // Original file stays untouched
         assert!(dir.path().join("data.json").exists());
+    }
+
+    #[test]
+    fn pre_restore_safety_copy_preserves_existing_data_json() {
+        let dir = TempDir::new().unwrap();
+        assert!(write_pre_restore_safety_copy(dir.path()).unwrap().is_none());
+
+        let original = json!({ "schemaVersion": 1, "customers": [], "tickets": [{ "number": "INC-1" }] });
+        save_data_file(dir.path(), &original).unwrap();
+
+        let copied = write_pre_restore_safety_copy(dir.path()).unwrap().unwrap();
+        let copied_path = PathBuf::from(copied);
+        assert!(copied_path.exists());
+        let parsed: Value = serde_json::from_slice(&fs::read(copied_path).unwrap()).unwrap();
+        assert_eq!(parsed["tickets"][0]["number"], "INC-1");
+    }
+
+    #[test]
+    fn validate_restored_state_migrates_old_and_preserves_local_backup_folder() {
+        let restored_from_mac = json!({
+            "schemaVersion": 0,
+            "settings": { "theme": "dark", "backupFolder": "/Users/bob/iCloud/Backups" },
+            "customers": [],
+            "tickets": []
+        });
+        let migrated = validate_and_migrate_restored_state(
+            restored_from_mac,
+            Some(r"C:\Users\alice\Backups"),
+        )
+        .unwrap();
+        assert_eq!(migrated["schemaVersion"], CURRENT_SCHEMA_VERSION);
+        assert_eq!(migrated["settings"]["backupFolder"], r"C:\Users\alice\Backups");
+
+        let future = json!({ "schemaVersion": 99, "customers": [], "tickets": [] });
+        assert!(validate_and_migrate_restored_state(future, None).is_err());
     }
 }
