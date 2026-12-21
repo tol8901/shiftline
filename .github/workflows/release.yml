@@ -372,16 +372,27 @@ jobs:
           sha256sum *.exe *.dmg *.deb *.rpm > SHA256SUMS
           cat SHA256SUMS
 
+      - name: Check GPG signing secret availability
+        id: check_gpg
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          if [[ -n "$GPG_PRIVATE_KEY" ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Import GPG key for release signing
         id: import_gpg
-        if: ${{ secrets.GPG_PRIVATE_KEY != '' }}
+        if: steps.check_gpg.outputs.configured == 'true'
         uses: crazy-max/ghaction-import-gpg@a5df6135843fedd691afbe38f541d68ee155b7fb # v7.1.0
         with:
           gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
           passphrase: ${{ secrets.GPG_PASSPHRASE }}
 
       - name: Sign SHA256SUMS with GPG
-        if: ${{ steps.import_gpg.outputs.fingerprint != '' }}
+        if: steps.import_gpg.outputs.fingerprint != ''
         env:
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
         run: |
