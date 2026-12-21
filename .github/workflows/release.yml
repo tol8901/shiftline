@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v0.4.0)"
+        description: "Release tag (e.g. v0.5.0)"
         required: true
         type: string
       only_target:
@@ -33,7 +33,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -52,7 +52,7 @@ jobs:
         run: npx --yes @tauri-apps/cli@2 build --bundles nsis -- --locked
 
       - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shiftline-windows
           path: |
@@ -66,7 +66,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -94,7 +94,7 @@ jobs:
           npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles dmg -- --locked
 
       - name: Upload macOS DMG artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shiftline-macos
           path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install WebKitGTK 4.1, GTK3 & Xvfb smoke-test deps
         run: |
@@ -190,7 +190,7 @@ jobs:
           echo "ALL LINUX DEB SMOKE CHECKS PASSED!"
 
       - name: Upload Linux .deb artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shiftline-linux-deb
           path: src-tauri/target/release/bundle/deb/*.deb
@@ -198,7 +198,7 @@ jobs:
 
       - name: Upload Linux smoke-test evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-smoke-evidence
           path: |
@@ -234,7 +234,7 @@ jobs:
             nodejs \
             npm
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -259,7 +259,7 @@ jobs:
           which shiftline
 
       - name: Upload Linux .rpm artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shiftline-linux-rpm
           path: src-tauri/target/release/bundle/rpm/*.rpm
@@ -272,10 +272,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Download build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: shiftline-*

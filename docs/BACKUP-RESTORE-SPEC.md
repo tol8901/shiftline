@@ -1,6 +1,6 @@
 # Feature Specification: Local Backup & Restore (Encrypted & Unencrypted)
 
-> **Status:** Proposed  
+> **Status:** Implemented (`v0.5.0`)  
 > **Scope:** Cross-platform (Windows, macOS, Linux)  
 > **Architectural Constraint:** Strictly zero-network, local-only, opt-in by default.
 
@@ -199,10 +199,10 @@ Cloud sync agents (OneDrive, Google Drive, Dropbox, etc.) aggressively lock newl
 
 ## 9. Acceptance Criteria
 
-- [ ] Default installation has automated backups disabled and touches only the standard local app data directory.
-- [ ] Zero network requests are made during backup setup, execution, or restore in either mode.
-- [ ] Users can choose between **Encrypted (`.slbak`, default)** and **Unencrypted (`.json`)** for both manual exports and scheduled backups, with a clear plaintext warning shown whenever Unencrypted is chosen.
-- [ ] An encrypted `.slbak` file created on Windows can be decrypted and restored cleanly on macOS or Linux (and vice versa) using only the file and the user's passphrase/Recovery Key; an unencrypted `.json` backup restores cleanly across OSes without a passphrase.
-- [ ] Modifying even a single byte of an encrypted `.slbak` file (AEAD verification) or an unencrypted `.json` backup's payload (checksum/schema verification) causes restore to fail safely without altering live `data.json`.
-- [ ] Scheduled backups do not create duplicate files when `data.json` and backup mode have not changed since the last backup.
-- [ ] Missing or unwritable backup directories never crash the app or block the UI; they surface a passive status indicator in Settings.
+- [x] Default installation has automated backups disabled and touches only the standard local app data directory.
+- [x] Zero network requests are made during backup setup, execution, or restore in either mode.
+- [x] Users can choose between **Encrypted (`.slbak`, default)** and **Unencrypted (`.json`)** for both manual exports and scheduled backups, with a clear plaintext warning shown whenever Unencrypted is chosen.
+- [x] An encrypted `.slbak` file created on Windows can be decrypted and restored cleanly on macOS or Linux (and vice versa) using only the file and the user's passphrase/Recovery Key; an unencrypted `.json` backup restores cleanly across OSes without a passphrase.
+- [x] Modifying even a single byte of an encrypted `.slbak` file (AEAD verification) or an unencrypted `.json` backup's payload (checksum/schema verification) causes restore to fail safely without altering live `data.json`.
+- [x] Scheduled backups do not create duplicate files when `data.json` and backup mode have not changed since the last backup.
+- [x] Missing or unwritable backup directories never crash the app or block the UI; they surface a passive status indicator in Settings.

@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to verify (e.g. v0.3.0)"
+        description: "Release tag to verify (e.g. v0.5.0)"
         required: true
-        default: "v0.3.0"
+        default: "v0.5.0"
         type: string
 
 permissions:
@@ -118,7 +118,7 @@ jobs:
 
       - name: Upload smoke-test report and screenshot
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: macos-smoke-evidence
           path: |
