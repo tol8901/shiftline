@@ -24,7 +24,7 @@ jobs:
         run: |
           mkdir -p /tmp/shiftline-qa
           cd /tmp/shiftline-qa
-          gh release download "$TAG" --repo "${{ github.repository }}" -p "*.dmg" -p "SHA256SUMS.txt"
+          gh release download "$TAG" --repo "${{ github.repository }}" -p "*.dmg" -p "SHA256SUMS" -p "SHA256SUMS.txt"
           ls -lh
 
       - name: Verify SHA-256, Universal binary, launch, storage, zero-network & screenshot
@@ -35,14 +35,15 @@ jobs:
           exec > >(tee "$REPORT") 2>&1
 
           DMG=$(ls *.dmg | head -n 1)
+          SUMS_FILE=$(test -f SHA256SUMS && echo SHA256SUMS || echo SHA256SUMS.txt)
           echo "=== 1. Checksum Verification ==="
           ACTUAL_SHA=$(shasum -a 256 "$DMG" | awk '{print $1}')
-          EXPECTED_SHA=$(grep "$DMG" SHA256SUMS.txt | awk '{print $1}')
+          EXPECTED_SHA=$(grep "$DMG" "$SUMS_FILE" | awk '{print $1}')
           echo "DMG:      $DMG"
           echo "Actual:   $ACTUAL_SHA"
           echo "Expected: $EXPECTED_SHA"
           test "$ACTUAL_SHA" = "$EXPECTED_SHA"
-          echo "PASS: SHA-256 matches SHA256SUMS.txt"
+          echo "PASS: SHA-256 matches $SUMS_FILE"
 
           echo ""
           echo "=== 2. Mount DMG & Inspect Universal App Bundle ==="

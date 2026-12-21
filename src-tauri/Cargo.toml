@@ -3,6 +3,9 @@ name = "shiftline"
 version = "0.5.0"
 description = "A local-only, PSA-agnostic shift notepad for MSP engineers"
 authors = ["Shiftline Contributors"]
+license = "MIT"
+repository = "https://github.com/tol8901/shiftline"
+homepage = "https://github.com/tol8901/shiftline"
 edition = "2021"
 rust-version = "1.77"
 
