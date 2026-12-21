@@ -58,6 +58,7 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 |---|---|
 | [REQUIREMENTS.md](docs/REQUIREMENTS.md) | Functional and non-functional requirements with IDs, priorities and acceptance criteria |
 | [DATA-MODEL.md](docs/DATA-MODEL.md) | Entities, fields, shift logic, storage file and JSON format |
+| [BACKUP-RESTORE-SPEC.md](docs/BACKUP-RESTORE-SPEC.md) | Local Backup & Restore specification (Encrypted `.slbak` & Unencrypted `.json`, scheduling, OS keyring, restore) |
 | [PASTE-PARSING.md](docs/PASTE-PARSING.md) | How a pasted line becomes a ticket, plus the test cases |
 | [UI-SPEC.md](docs/UI-SPEC.md) | Layout, interactions, colours, keyboard shortcuts, sound, handover text |
 | [ROADMAP.md](docs/ROADMAP.md) | Phases, technology choice, risks and open questions |
