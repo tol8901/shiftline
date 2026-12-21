@@ -50,6 +50,7 @@
         <button id="btn-settings" class="sidebar-footer-btn" type="button">
           <span class="nav-icon" aria-hidden="true">⚙</span>
           <span>Settings</span>
+          <span id="settings-backup-alert-dot" class="settings-alert-dot" aria-hidden="true"></span>
         </button>
       </div>
     </aside>
@@ -312,10 +313,92 @@
           </div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
-            <button id="btn-export-json" class="btn btn-sm" type="button">Export JSON…</button>
-            <button id="btn-import-json" class="btn btn-sm" type="button">Import JSON…</button>
+            <button id="btn-export-json" class="btn btn-sm btn-primary" type="button">Export backup…</button>
+            <button id="btn-import-json" class="btn btn-sm" type="button">Restore from backup…</button>
             <button id="btn-load-sample" class="btn btn-sm" type="button" style="margin-left:auto;">Load demo data</button>
-            <input id="file-import-json" type="file" accept=".json,application/json" style="display:none;">
+            <input id="file-import-json" type="file" accept=".slbak,.json,application/json" style="display:none;">
+          </div>
+
+          <!-- Scheduled Portable Backups (Encrypted .slbak / Unencrypted .json) -->
+          <div id="scheduled-backup-section" class="storage-box" style="margin-top:6px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <span class="settings-row-label">Scheduled Portable Backups (Opt-In)</span>
+              <button id="btn-sched-run-now" class="btn btn-sm" type="button" disabled>Back up now</button>
+            </div>
+            <div id="sched-backup-status-banner" class="info-banner">
+              Scheduled backups are off. Choose a destination folder and schedule below to enable.
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-row-info">
+                <span class="settings-row-label">Backup format</span>
+                <span class="settings-row-desc">Encrypted (.slbak) is recommended for cloud-synced or shared folders</span>
+              </div>
+              <select id="sched-backup-mode" class="field-select" style="width: 195px;" aria-label="Scheduled backup format">
+                <option value="encrypted">🔒 Encrypted (.slbak)</option>
+                <option value="unencrypted">📄 Unencrypted (.json)</option>
+              </select>
+            </div>
+
+            <div id="sched-plaintext-warning" class="cloud-warning" style="display:none;" role="alert">
+              <strong>⚠ Plaintext backup warning:</strong> Unencrypted <code>.json</code> backups store customer names, ticket numbers, and hostnames in plain text. Use only on already-encrypted drives or trusted private storage.
+            </div>
+
+            <div id="sched-mode-switch-notice" class="info-banner" style="display:none;">
+              Switching to Encrypted protects all future snapshots. Previously created <code>.json</code> backups in the destination folder remain unencrypted on disk until pruned or manually deleted.
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-row-info">
+                <span class="settings-row-label">Schedule</span>
+                <span class="settings-row-desc">Change-aware overdue check (skips duplicate backups when data is unchanged)</span>
+              </div>
+              <select id="sched-backup-cadence" class="field-select" style="width: 195px;" aria-label="Scheduled backup cadence">
+                <option value="off">Off (manual only)</option>
+                <option value="daily">Daily (every 24h)</option>
+                <option value="weekly">Weekly (every 7 days)</option>
+                <option value="monthly">Monthly (every 30 days)</option>
+                <option value="on_new_shift">On New Shift</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Destination folder (last 15 snapshots kept)</span>
+              <div class="path-row">
+                <input id="sched-backup-dir" class="field-control path-readonly" type="text" readonly placeholder="Not configured" aria-label="Scheduled backup destination folder">
+                <button id="btn-sched-choose-folder" class="btn btn-sm" type="button">Choose…</button>
+                <button id="btn-sched-open-folder" class="btn btn-sm" type="button" disabled>Open</button>
+              </div>
+              <div id="sched-cloud-banner" style="display:none;"></div>
+            </div>
+
+            <div id="sched-secret-panel" class="field-group" style="display:none; gap:8px;">
+              <div id="sched-keyring-status" class="info-banner"></div>
+              <label class="field-label" for="sched-backup-secret">Encryption passphrase or Recovery Key</label>
+              <div class="path-row">
+                <input id="sched-backup-secret" class="field-control" type="password" placeholder="Enter passphrase or generate a Recovery Key…" autocomplete="new-password">
+                <button id="btn-sched-gen-key" class="btn btn-sm" type="button">Generate key</button>
+                <button id="btn-sched-copy-key" class="btn btn-sm" type="button">Copy</button>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <span class="settings-row-desc">Store this secret in your password manager. Leave blank to keep an already cached secret.</span>
+                <button id="btn-sched-clear-secret" class="btn btn-sm" type="button" style="display:none;">Forget cached secret</button>
+              </div>
+            </div>
+
+            <div id="sched-backup-error" class="form-error-text" style="display:none;"></div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <span class="settings-row-desc" style="flex:1; min-width:220px;">
+                IT &amp; Privacy: Shiftline remains 100% offline. Use an employer-approved sync folder or encrypted drive, and keep Encrypted (.slbak) enabled for synced folders.
+              </span>
+              <button id="btn-sched-save" class="btn btn-sm btn-primary" type="button">Save &amp; verify</button>
+            </div>
+
+            <div id="sched-backup-list-wrap" class="field-group" style="display:none;">
+              <span class="field-label">Recent portable backups in destination</span>
+              <div id="sched-backup-list" class="backup-list"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -323,6 +406,92 @@
         <span id="settings-version-label" style="font-size:12px; color:var(--text-muted);">Shiftline v0.4.0 · Schema v1</span>
         <div class="modal-footer-right">
           <button class="btn btn-primary" data-close-modal="modal-settings" type="button">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EXPORT BACKUP MODAL ==================== -->
+  <div id="modal-export-backup" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-export-backup-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-export-backup-title" class="modal-title">Export Backup</h2>
+        <button class="mini-icon-btn" data-close-modal="modal-export-backup" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <span class="field-label">Backup format</span>
+          <div class="format-choice-grid" role="radiogroup" aria-label="Backup format">
+            <label class="format-choice-card" id="export-choice-encrypted-card">
+              <input id="export-mode-encrypted" type="radio" name="export-backup-mode" value="encrypted" checked>
+              <div class="format-choice-body">
+                <div class="format-choice-head">
+                  <strong>🔒 Encrypted (<code>.slbak</code>)</strong>
+                  <span class="recommended-badge">Recommended</span>
+                </div>
+                <span class="settings-row-desc">Authenticated encryption (Argon2id + XChaCha20-Poly1305). Safe for cloud-synced folders and shared drives.</span>
+              </div>
+            </label>
+            <label class="format-choice-card" id="export-choice-unencrypted-card">
+              <input id="export-mode-unencrypted" type="radio" name="export-backup-mode" value="unencrypted">
+              <div class="format-choice-body">
+                <div class="format-choice-head">
+                  <strong>📄 Unencrypted (<code>.json</code>)</strong>
+                </div>
+                <span class="settings-row-desc">Plain readable JSON with SHA-256 integrity check. No passphrase required.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="export-plaintext-warning" class="cloud-warning" style="display:none;" role="alert">
+          <strong>⚠ Plaintext backup warning:</strong> Unencrypted <code>.json</code> files contain customer names, ticket numbers, hostnames, and notes in plain text. Anyone with access to the destination folder or cloud sync account can read this data. Use only on already-encrypted drives or trusted private storage.
+        </div>
+
+        <div id="export-secret-panel" class="storage-box">
+          <div class="secret-mode-tabs">
+            <label class="secret-tab-opt">
+              <input id="export-secret-type-passphrase" type="radio" name="export-secret-type" value="passphrase" checked>
+              <span>Choose passphrase</span>
+            </label>
+            <label class="secret-tab-opt">
+              <input id="export-secret-type-recovery" type="radio" name="export-secret-type" value="recovery">
+              <span>Generate Recovery Key</span>
+            </label>
+          </div>
+
+          <div id="export-passphrase-fields" class="field-group" style="gap:8px;">
+            <div class="field-group">
+              <label class="field-label" for="export-passphrase">Passphrase</label>
+              <input id="export-passphrase" class="field-control" type="password" placeholder="Enter a strong passphrase…" autocomplete="new-password">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="export-passphrase-confirm">Confirm passphrase</label>
+              <input id="export-passphrase-confirm" class="field-control" type="password" placeholder="Re-enter passphrase…" autocomplete="new-password">
+            </div>
+          </div>
+
+          <div id="export-recovery-fields" class="field-group" style="display:none; gap:8px;">
+            <label class="field-label" for="export-recovery-key">Generated Recovery Key</label>
+            <div class="path-row">
+              <input id="export-recovery-key" class="field-control recovery-key-input" type="text" readonly>
+              <button id="btn-copy-export-key" class="btn btn-sm" type="button">Copy</button>
+              <button id="btn-regen-export-key" class="btn btn-sm" type="button">New key</button>
+            </div>
+          </div>
+
+          <span class="settings-row-desc">
+            Store this passphrase or Recovery Key in your password manager. Shiftline is 100% offline and cannot recover lost secrets.
+          </span>
+        </div>
+
+        <div id="export-backup-error" class="form-error-text" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="settings-row-desc">Portable across Windows, macOS &amp; Linux · Zero network</span>
+        <div class="modal-footer-right">
+          <button class="btn" data-close-modal="modal-export-backup" type="button">Cancel</button>
+          <button id="btn-export-backup-submit" class="btn btn-primary" type="button">Export backup…</button>
         </div>
       </div>
     </div>

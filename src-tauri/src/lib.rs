@@ -1,6 +1,9 @@
 mod backup;
+mod backup_config;
+mod backup_crypto;
 mod cloud_guard;
 mod commands;
+mod keyring_store;
 mod storage;
 mod win_platform;
 
@@ -183,10 +186,11 @@ pub fn run() {
                     api.prevent_close();
                     // Ask frontend to flush any pending debounced edits and confirm close.
                     let _ = window.emit("shiftline://close-requested", ());
-                    // Safety fallback: never hang shutdown if webview doesn't respond within 800 ms.
+                    // Safety fallback: never hang shutdown if webview doesn't respond within 2.5 s
+                    // (allows flushing edits + an overdue exit backup to complete cleanly).
                     let win_clone = window.clone();
                     std::thread::spawn(move || {
-                        std::thread::sleep(std::time::Duration::from_millis(800));
+                        std::thread::sleep(std::time::Duration::from_millis(2500));
                         let rt = win_clone.state::<AppRuntimeState>();
                         if !rt.allow_close.swap(true, Ordering::SeqCst) {
                             let _ = win_clone.close();
@@ -208,6 +212,16 @@ pub fn run() {
             commands::choose_backup_folder,
             commands::export_data_dialog,
             commands::import_data_dialog,
+            commands::generate_recovery_key,
+            commands::export_backup_dialog,
+            commands::pick_restore_backup_dialog,
+            commands::preview_restore_backup,
+            commands::restore_backup_file,
+            commands::get_scheduled_backup_status,
+            commands::configure_scheduled_backup,
+            commands::clear_stored_backup_secret,
+            commands::run_scheduled_backup_now,
+            commands::evaluate_scheduled_backup,
             commands::set_window_theme,
             commands::show_main_window,
             commands::send_followup_notification,

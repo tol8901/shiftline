@@ -82,6 +82,9 @@ async function runE2E() {
     const emptyTitle = doc.querySelector('.empty-state-title')?.textContent || '';
     assertTrue(emptyTitle.includes('Ctrl+V'), 'empty state prompt shown');
 
+    const restoreFirstRunBtn = doc.getElementById('btn-first-run-restore');
+    assertTrue(Boolean(restoreFirstRunBtn), 'First-run Restore from backup button exists');
+
     const demoBtn = Array.from(doc.querySelectorAll('.empty-state-actions button'))
       .find(b => b.textContent.includes('Load demo data'));
     assertTrue(Boolean(demoBtn), 'Load demo data button exists');
@@ -425,6 +428,78 @@ async function runE2E() {
     if (startConfirm) startConfirm.click();
     await sleep(30);
     assertTrue(doc.getElementById('shift-progress-text').textContent.startsWith('Checked 0 of '), 'Start shift resets checked count to 0');
+  });
+
+  // 12. Export Backup modal: Encrypted default, Recovery Key, Unencrypted plaintext warning & validation
+  await test('E2E-12: Export Backup modal supports Encrypted (.slbak) default, Recovery Key & Unencrypted (.json) warning', async () => {
+    doc.getElementById('btn-settings').click();
+    await sleep(30);
+    doc.getElementById('btn-export-json').click();
+    await sleep(40);
+
+    const exportModal = doc.getElementById('modal-export-backup');
+    assertTrue(exportModal.classList.contains('open'), 'Export Backup modal opened');
+    assertTrue(doc.getElementById('export-mode-encrypted').checked, 'Encrypted (.slbak) selected by default');
+    assertEqual(doc.getElementById('export-plaintext-warning').style.display, 'none', 'Plaintext warning hidden in encrypted mode');
+    assertEqual(doc.getElementById('export-secret-panel').style.display, 'flex', 'Secret panel visible in encrypted mode');
+
+    // Switch to Recovery Key tab
+    const recRadio = doc.getElementById('export-secret-type-recovery');
+    recRadio.checked = true;
+    recRadio.dispatchEvent(new Event('change', { bubbles: true }));
+    const recKey = doc.getElementById('export-recovery-key').value;
+    assertTrue(recKey.startsWith('SHFT-'), 'Generated Recovery Key has SHFT- prefix');
+
+    // Switch back to passphrase and verify mismatch rejection
+    const passRadio = doc.getElementById('export-secret-type-passphrase');
+    passRadio.checked = true;
+    passRadio.dispatchEvent(new Event('change', { bubbles: true }));
+    setInputValue(doc.getElementById('export-passphrase'), 'secret-one');
+    setInputValue(doc.getElementById('export-passphrase-confirm'), 'secret-two');
+    doc.getElementById('btn-export-backup-submit').click();
+    await sleep(20);
+    assertTrue(
+      doc.getElementById('export-backup-error').textContent.includes('do not match'),
+      'Mismatched passphrases rejected inline'
+    );
+
+    // Switch to Unencrypted (.json) -> plaintext warning appears and secret panel hides
+    const unencRadio = doc.getElementById('export-mode-unencrypted');
+    unencRadio.checked = true;
+    unencRadio.dispatchEvent(new Event('change', { bubbles: true }));
+    assertEqual(doc.getElementById('export-plaintext-warning').style.display, 'block', 'Plaintext warning shown for unencrypted mode');
+    assertEqual(doc.getElementById('export-secret-panel').style.display, 'none', 'Secret panel hidden for unencrypted mode');
+
+    pressKey(doc, 'Escape');
+    assertTrue(!exportModal.classList.contains('open'), 'Esc closes Export Backup modal');
+    pressKey(doc, 'Escape');
+  });
+
+  // 13. Scheduled Portable Backups Settings UI: default Encrypted/Off, plaintext warning, secret panel toggle
+  await test('E2E-13: Scheduled Backup settings default to Encrypted + Off and toggle plaintext warning & secret panel', async () => {
+    doc.getElementById('btn-settings').click();
+    await sleep(30);
+
+    const modeSel = doc.getElementById('sched-backup-mode');
+    const cadenceSel = doc.getElementById('sched-backup-cadence');
+    assertEqual(modeSel.value, 'encrypted', 'Scheduled backup format defaults to encrypted');
+    assertEqual(cadenceSel.value, 'off', 'Scheduled backup cadence defaults to off');
+    assertEqual(doc.getElementById('sched-plaintext-warning').style.display, 'none', 'Scheduled plaintext warning hidden when encrypted');
+    assertEqual(doc.getElementById('sched-secret-panel').style.display, 'none', 'Secret panel hidden when cadence is off');
+
+    // Enabling Daily cadence in Encrypted mode reveals secret panel
+    setInputValue(cadenceSel, 'daily', 'change');
+    assertEqual(doc.getElementById('sched-secret-panel').style.display, 'flex', 'Secret panel shown when encrypted schedule enabled');
+
+    // Switching to Unencrypted shows plaintext warning and hides secret panel
+    setInputValue(modeSel, 'unencrypted', 'change');
+    assertEqual(doc.getElementById('sched-plaintext-warning').style.display, 'block', 'Plaintext warning shown for unencrypted scheduled mode');
+    assertEqual(doc.getElementById('sched-secret-panel').style.display, 'none', 'Secret panel hidden for unencrypted scheduled mode');
+
+    // Reset back to Encrypted + Off and close Settings
+    setInputValue(modeSel, 'encrypted', 'change');
+    setInputValue(cadenceSel, 'off', 'change');
+    pressKey(doc, 'Escape');
   });
 
   // Render report
