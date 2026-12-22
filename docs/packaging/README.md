@@ -1,6 +1,10 @@
-# Package Manager Manifest Drafts (`v0.5.1`)
+# Windows Packaging & Store Distribution (`v0.5.1`)
 
-Ready-to-submit Windows package manager manifests generated from the verified **`v0.5.1`** GitHub Release URLs and `SHA256SUMS`.
+Ready-to-use Windows distribution assets for **Microsoft Store (MSIX)**, **Microsoft Winget**, and **Scoop**.
+
+## 0. Microsoft Store (MSIX — $0 Free Signing & Zero SmartScreen)
+
+See [docs/packaging/msix/README.md](msix/README.md) for the complete $0 Microsoft Store submission guide, MSIX runtime audit, and `scripts/build-msix.ps1` build command.
 
 ## 1. Microsoft Winget (`docs/packaging/winget/`)
 
