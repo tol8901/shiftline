@@ -26,8 +26,8 @@ body:
     id: version
     attributes:
       label: Shiftline Version
-      description: Found in Settings (e.g., 0.5.0).
-      placeholder: "0.5.0"
+      description: Found in Settings (e.g., 0.5.1).
+      placeholder: "0.5.1"
     validations:
       required: true
 
