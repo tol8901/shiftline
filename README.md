@@ -49,9 +49,88 @@
 
 > **Privacy & IT note:** Shiftline stores all ticket data locally (`%LOCALAPPDATA%\Shiftline\data.json` on Windows, `~/Library/Application Support/Shiftline/data.json` on macOS, `~/.local/share/Shiftline/data.json` on Linux) and makes zero network connections. See [PRIVACY.md](PRIVACY.md), [IT-SECURITY-SHEET.md](docs/IT-SECURITY-SHEET.md), and [LICENSE](LICENSE) (MIT).
 >
-> **macOS first-launch note (unsigned build):** If macOS Gatekeeper warns that the developer cannot be verified, right-click `Shiftline.app` → **Open** (or run `xattr -dr com.apple.quarantine /Applications/Shiftline.app`).
->
 > **Updating Shiftline:** Shiftline never auto-updates or checks the network in the background. To check for a newer release manually, open **Settings → Check for updates ↗** (opens GitHub Releases in your default browser while keeping Shiftline 100% offline), or click **Watch → Custom → Releases** on GitHub for release notifications. Installing a newer version over an existing install preserves all local ticket data (`data.json`).
+
+### Step-by-Step Installation (Unsigned Open-Source Builds)
+
+> **Why do Windows and macOS show a security warning?** Shiftline is a free, independent open-source project without a paid commercial code-signing certificate yet. Because the installers are currently unsigned, Windows Defender SmartScreen and macOS Gatekeeper display an *"unrecognized / unverified developer"* warning on first launch. Before running the installer, you can cryptographically verify that the file was built by this repository's official GitHub Actions pipeline using the [Verification](#verification) commands below.
+
+<details open>
+<summary><strong>Windows 11 (x64) — Per-User Installer or Portable Executable</strong></summary>
+
+#### Option A — Per-User Installer (`Shiftline_0.5.1_x64-setup.exe`, recommended, no admin rights required)
+1. Download `Shiftline_0.5.1_x64-setup.exe` from the [GitHub Releases page](https://github.com/tol8901/shiftline/releases/latest) *(optional: verify its hash against `SHA256SUMS` or run `gh attestation verify`)*.
+2. **If Microsoft Edge or Chrome blocks the download** (*"isn't commonly downloaded"*): click **`...` (More actions)** next to the file in your browser's Downloads bar → **Keep** → **Show more** → **Keep anyway**.
+3. Double-click `Shiftline_0.5.1_x64-setup.exe`.
+4. When **Windows Defender SmartScreen** shows **"Windows protected your PC"**:
+   - Click **`More info`** (just under the warning text).
+   - Confirm the App name is `Shiftline_0.5.1_x64-setup.exe`, then click **`Run anyway`**.
+5. Complete the short setup wizard — Shiftline installs per-user under `%LOCALAPPDATA%\Programs\Shiftline` with **no administrator prompt**.
+6. Launch **Shiftline** from the Start menu. *(If SmartScreen prompts once on first launch of the installed app, click **`More info`** → **`Run anyway`**.)*
+
+#### Option B — Portable Executable (`shiftline.exe`, zero installation)
+1. Download `shiftline.exe` from GitHub Releases and move it to a local folder (for example, `C:\Tools\Shiftline\`).
+2. *(Recommended to clear the download zone flag cleanly)* Right-click `shiftline.exe` → **Properties** → check **`Unblock`** at the bottom of the **General** tab → **Apply** → **OK** (or run `Unblock-File .\shiftline.exe` in PowerShell).
+3. Double-click `shiftline.exe` to launch *(if SmartScreen still prompts, click **`More info`** → **`Run anyway`**)*.
+
+*Managed corporate Windows 11 endpoints:* If AppLocker, WDAC, or SmartScreen Group Policy blocks unsigned executables, share [docs/IT-SECURITY-SHEET.md](docs/IT-SECURITY-SHEET.md) and the `gh attestation verify` command with your IT/Security team for local allow-listing.
+
+</details>
+
+<details open>
+<summary><strong>macOS (Apple Silicon &amp; Intel — macOS 12 Monterey through macOS 15 Sequoia+)</strong></summary>
+
+1. Download `Shiftline_0.5.1_universal.dmg` from the [GitHub Releases page](https://github.com/tol8901/shiftline/releases/latest) *(optional: verify with `shasum -a 256 -c SHA256SUMS --ignore-missing` or `gh attestation verify`)*.
+2. Double-click `Shiftline_0.5.1_universal.dmg` to mount it, drag **`Shiftline.app`** into the **`Applications`** folder, and eject the disk image.
+3. Open **Shiftline** once from **Applications**. macOS Gatekeeper will warn that Apple cannot verify the developer (or that the app cannot be checked for malicious software). Click **`Done`** / **`OK`** — do **not** click *Move to Trash*.
+4. Allow Shiftline using **either** the System Settings GUI **or** Terminal:
+   - **Option 1 — System Settings (macOS 15 Sequoia+ and macOS 13–14):**
+     1. Open **System Settings** → **Privacy & Security**.
+     2. Scroll down to the **Security** section — look for *"Shiftline was blocked to protect your Mac"*.
+     3. Click **`Open Anyway`**, authenticate with Touch ID or your Mac password, then click **`Open`**.
+     *(On macOS 12–14, you can also right-click `Shiftline.app` in Finder → **Open** → **Open**.)*
+   - **Option 2 — Terminal (fastest — works on all macOS versions, including if macOS says the app *"is damaged"*):**
+     ```bash
+     xattr -cr /Applications/Shiftline.app
+     open /Applications/Shiftline.app
+     ```
+     *(Clears the browser's `com.apple.quarantine` download attribute from the unsigned open-source app bundle.)*
+5. All subsequent launches open normally with no warnings.
+
+</details>
+
+<details>
+<summary><strong>Linux — Ubuntu / Debian (<code>.deb</code>)</strong></summary>
+
+*Supported: Ubuntu 22.04 / 24.04 LTS, Debian 12+, Linux Mint, Pop!_OS (`x86_64`).*
+
+1. Download `Shiftline_0.5.1_amd64.deb` from the [GitHub Releases page](https://github.com/tol8901/shiftline/releases/latest) *(optional: verify with `sha256sum -c SHA256SUMS --ignore-missing` or `gh attestation verify`)*.
+2. Open a terminal in your Downloads folder and install via `apt` (automatically installs `libwebkit2gtk-4.1` and `libgtk-3` runtime dependencies):
+   ```bash
+   sudo apt update
+   sudo apt install ./Shiftline_0.5.1_amd64.deb
+   ```
+   *(Keep the leading `./` so `apt` installs the local `.deb` file. Any `Download is performed unsandboxed as root` notice for a local file is harmless.)*
+3. Launch **Shiftline** from your application launcher or run `shiftline` from a terminal.
+4. *(Optional)* For desktop follow-up notifications, ensure `notify-send` is available: `sudo apt install libnotify-bin`.
+
+</details>
+
+<details>
+<summary><strong>Linux — RHEL / Rocky / AlmaLinux / Fedora (<code>.rpm</code>)</strong></summary>
+
+*Supported: RHEL 10, Rocky Linux 10, AlmaLinux 10, Fedora 40+ (`x86_64`, requires WebKitGTK 4.1).*
+
+1. Download `Shiftline-0.5.1-1.x86_64.rpm` from the [GitHub Releases page](https://github.com/tol8901/shiftline/releases/latest) *(optional: verify with `sha256sum -c SHA256SUMS --ignore-missing` or `gh attestation verify`)*.
+2. Open a terminal in your Downloads folder and install via `dnf`:
+   ```bash
+   sudo dnf install ./Shiftline-0.5.1-1.x86_64.rpm
+   ```
+   *(Because the `.rpm` is currently unsigned, if `dnf` refuses local unsigned packages under your system policy, verify `SHA256SUMS` / `gh attestation verify` first and install with `sudo dnf install --nogpgcheck ./Shiftline-0.5.1-1.x86_64.rpm`.)*
+3. Launch **Shiftline** from your desktop application menu or run `shiftline` in a terminal.
+4. *(Optional)* Ensure `libnotify` (`notify-send`) is installed for desktop follow-up notifications.
+
+</details>
 
 ## Verification
 
