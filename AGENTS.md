@@ -5,7 +5,7 @@
 1. **Single feature branch per feature:** Never commit feature work directly to `main`. Create one dedicated feature branch from an up-to-date `main` (e.g., `feat/<short-name>`, `fix/<short-name>`) containing all phases of the feature as clean, atomic commits.
 2. **Pull Request required:** Push the feature branch and open a single Pull Request targeting `main`.
 3. **Cross-platform CI & Security Quality Gates:** All required GitHub Actions checks (Windows, Linux, macOS via `ci.yml`, plus the mandatory `SonarQube Quality Gate` and `Rust Security Audit, Clippy & Tests` via `security-and-sonar.yml`) must pass on the PR before merging, and `release.yml` enforces both the pre-release `SonarQube Quality Gate` and `Rust Security Audit & Clippy` before building or publishing release artifacts.
-4. **Merge & post-merge testing:** Merge the PR into `main`, sync local `main`, delete the merged feature branch, and run post-merge verification (CI on `main` and local/release tests as applicable).
+4. **Explicit maintainer approval required before merge:** Never merge any PR into `main` (including via `gh pr merge` or admin override) without the user's explicit approval for that PR. Once approved and merged into `main`, sync local `main`, delete the merged feature branch, and run post-merge verification (CI on `main` and local/release tests as applicable).
 
 ## Core Architectural Invariants
 
