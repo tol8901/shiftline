@@ -1,0 +1,30 @@
+{
+  "version": "0.5.1",
+  "description": "Local-only, PSA-agnostic shift notepad for MSP engineers (zero network, zero telemetry).",
+  "homepage": "https://github.com/tol8901/shiftline",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/tol8901/shiftline/releases/download/v0.5.1/shiftline.exe",
+      "hash": "9c7d7d2d78458550bfc6b5593ef055503612fabdce91b5f082fb973da59ef81c"
+    }
+  },
+  "bin": "shiftline.exe",
+  "shortcuts": [
+    [
+      "shiftline.exe",
+      "Shiftline"
+    ]
+  ],
+  "checkver": "github",
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/tol8901/shiftline/releases/download/v$version/shiftline.exe"
+      }
+    },
+    "hash": {
+      "url": "$baseurl/SHA256SUMS"
+    }
+  }
+}
