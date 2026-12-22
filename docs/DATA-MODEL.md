@@ -65,7 +65,7 @@ ticket.checkedAt != null  AND  ticket.checkedAt >= shift.startedAt
 Consequences:
 
 - **Start shift** only sets `shift.startedAt = now`. No ticket is modified; every earlier `checkedAt` simply becomes "older than this shift".
-- Midnight, restarts and sleep change nothing. The state stays exactly as it was until the next Start shift. This fixes the Microsoft To Do problem of losing the day's progress at 24:00.
+- Midnight, restarts and sleep change nothing. The state stays exactly as it was until the next Start shift — avoiding the midnight rollover of calendar-day to-do apps so shift progress is preserved past 24:00.
 - Unchecking a ticket sets `checkedAt = null`.
 - Reopening a completed ticket sets `checkedAt = null` and `completedAt = null`.
 

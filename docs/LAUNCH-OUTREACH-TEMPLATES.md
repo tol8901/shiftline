@@ -45,7 +45,7 @@ Thanks for trying Shiftline this week! Whenever you have 2 minutes, here are the
 **Body:**
 
 ```markdown
-During busy shifts, the PSA is the system of record — not a great personal working list. Generic to-do apps don't group by customer, and "Today" lists reset at midnight (which breaks late/overnight shifts).
+During busy shifts, the PSA is the system of record — not a great personal working list. General-purpose to-do apps are built around personal daily checklists rather than customer-grouped ticket queues, and calendar-day "Today" lists roll over at midnight (which doesn't fit late or overnight shifts).
 
 I built **Shiftline** (MIT licensed, Windows 11 / macOS / Linux) to solve just that one workflow:
 
