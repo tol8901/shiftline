@@ -324,6 +324,80 @@ pub fn open_folder_in_file_manager(dir: &Path) -> Result<(), String> {
     }
 }
 
+/// Public GitHub Releases URL opened strictly in the user's external system browser
+/// on explicit manual user click (Shiftline itself never makes outbound network requests).
+pub const RELEASES_PAGE_URL: &str = "https://github.com/tol8901/shiftline/releases/latest";
+
+/// Hands off the hardcoded Shiftline GitHub Releases URL to the operating system's
+/// default web browser so users can manually check for updates without Shiftline
+/// compiling any HTTP client or making any network connections.
+pub fn open_releases_page() -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use std::ffi::OsStr;
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::UI::Shell::ShellExecuteW;
+        use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+        let verb: Vec<u16> = OsStr::new("open").encode_wide().chain(Some(0)).collect();
+        let target: Vec<u16> = OsStr::new(RELEASES_PAGE_URL)
+            .encode_wide()
+            .chain(Some(0))
+            .collect();
+
+        // SAFETY: `verb` and `target` are NUL-terminated UTF-16 buffers that outlive the call;
+        // null pointers are valid for hwnd, parameters, and working directory per Win32 ShellExecuteW docs.
+        let result = unsafe {
+            ShellExecuteW(
+                std::ptr::null_mut(),
+                verb.as_ptr(),
+                target.as_ptr(),
+                std::ptr::null(),
+                std::ptr::null(),
+                SW_SHOWNORMAL,
+            )
+        };
+        if (result as usize) <= 32 {
+            return Err(format!(
+                "Failed to open releases page in default browser (ShellExecuteW code {}).",
+                result as usize
+            ));
+        }
+        Ok(())
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("/usr/bin/open")
+            .arg(RELEASES_PAGE_URL)
+            .spawn()
+            .map_err(|e| format!("Failed to open releases page in default browser: {}", e))?;
+        Ok(())
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(RELEASES_PAGE_URL)
+            .spawn()
+            .map_err(|e| format!("Failed to open releases page in default browser: {}", e))?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod releases_url_tests {
+    use super::RELEASES_PAGE_URL;
+
+    #[test]
+    fn releases_page_url_is_strictly_hardcoded_github_https() {
+        assert_eq!(
+            RELEASES_PAGE_URL,
+            "https://github.com/tol8901/shiftline/releases/latest"
+        );
+    }
+}
+
 #[cfg(all(test, windows))]
 mod tests {
     use super::encode_utf16_fixed;

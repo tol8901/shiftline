@@ -265,6 +265,13 @@ export const bridge = {
     }
   },
 
+  async openReleasesPage() {
+    if (isDesktopTauri()) {
+      return invoke('open_releases_page');
+    }
+    window.open('https://github.com/tol8901/shiftline/releases/latest', '_blank', 'noopener,noreferrer');
+  },
+
   async confirmCloseWindow(state) {
     if (!isDesktopTauri()) return;
     try {

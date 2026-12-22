@@ -3530,6 +3530,14 @@ function initEvents() {
     }
   });
   document.getElementById('btn-load-sample').addEventListener('click', loadDemoData);
+  document.getElementById('btn-check-updates').addEventListener('click', async () => {
+    try {
+      await bridge.openReleasesPage();
+      showToast('Opened GitHub Releases in your browser (Shiftline stays 100% offline)');
+    } catch (err) {
+      showToast(`Could not open browser: ${err?.message || err}`);
+    }
+  });
 
   // Export Backup Modal controls
   document.getElementById('export-mode-encrypted').addEventListener('change', syncExportBackupModalUI);
