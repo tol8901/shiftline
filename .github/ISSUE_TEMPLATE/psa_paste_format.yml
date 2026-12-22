@@ -1,0 +1,61 @@
+name: PSA paste format
+description: Submit anonymized PSA copy-paste lines to improve Shiftline's local paste parser.
+title: "[PSA Paste]: "
+labels: ["paste-parser"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Strict Anonymization Warning
+
+        **STOP AND SANITIZE BEFORE SUBMITTING:**
+        - Replace **all** real company/customer names with fictional ones (e.g., `Contoso`, `Fabrikam`).
+        - Replace **all** end-user names, technician names, email addresses, hostnames, and IP addresses with synthetic placeholders (e.g., `user@example.com`, `WS-01`, `10.20.4.18`).
+        - Replace **all** real ticket numbers and subjects with synthetic examples (e.g., `T20261217.0042`, `Printer offline in Warsaw office`).
+        - Keep exact whitespace, tabs, punctuation, and column structure intact so the parser behavior reproduces faithfully.
+
+  - type: dropdown
+    id: psa_system
+    attributes:
+      label: PSA / Ticketing System
+      description: Which PSA or ticketing grid did these lines come from?
+      options:
+        - Autotask
+        - ConnectWise Manage
+        - HaloPSA
+        - ServiceNow
+        - Zendesk
+        - Freshdesk
+        - Jira Service Management
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: anonymized_lines
+    attributes:
+      label: Anonymized Pasted Lines
+      description: Paste 1–5 synthetic/anonymized lines preserving exact tabs, delimiters, and formatting.
+      render: text
+      placeholder: |
+        T20261217.0042	Contoso	Printer offline in Warsaw office	Open
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_output
+    attributes:
+      label: Expected Extracted Ticket Number & Header
+      description: Specify what Shiftline should extract for each line above (and what it currently extracts, if different).
+      placeholder: |
+        Line 1 -> Number: T20261217.0042 | Header: Printer offline in Warsaw office
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: anonymization_confirmed
+    attributes:
+      label: Required Anonymization Confirmation
+      options:
+        - label: I confirm that all real customer names, end-user PII, hostnames, IPs, emails, and real ticket subjects have been completely replaced with synthetic placeholders.
+          required: true

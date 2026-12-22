@@ -1,0 +1,63 @@
+name: Bug report
+description: Report a reproducible issue in Shiftline (never include real client or ticket data).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Privacy Notice:** Never attach `data.json`, screenshots, logs, or pasted text containing real client names, end-user names, ticket numbers, emails, hostnames, or IP addresses. Replace any sensitive details with synthetic placeholders (e.g., `Contoso`, `T20261217.0042`).
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      description: Which platform are you running Shiftline on?
+      options:
+        - Windows 11
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux (Ubuntu/Debian .deb)
+        - Linux (RHEL/Fedora .rpm)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Shiftline Version
+      description: Found in Settings (e.g., 0.5.0).
+      placeholder: "0.5.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Exact steps to trigger the issue using synthetic data.
+      placeholder: |
+        1. Open Shiftline and paste a synthetic line...
+        2. Click...
+        3. Observe...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: Describe what you expected to happen and what happened instead.
+      placeholder: |
+        **Expected:** ...
+        **Actual:** ...
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Anonymization Confirmation
+      options:
+        - label: I confirm this report contains zero real customer names, PII, credentials, or production ticket data.
+          required: true

@@ -9,6 +9,23 @@
 
 > A local-only, PSA-agnostic shift notepad for MSP engineers.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/shiftline-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/shiftline-light.png">
+    <img alt="Shiftline desktop shift notepad showing grouped customers, shift progress, statuses, and ticket detail pane (synthetic demo data)" src="docs/assets/shiftline-dark.png" width="100%">
+  </picture>
+</p>
+
+<details>
+<summary>View both Dark and Light themes (synthetic demo data)</summary>
+
+| Dark Theme | Light Theme |
+|---|---|
+| ![Shiftline Dark Theme](docs/assets/shiftline-dark.png) | ![Shiftline Light Theme](docs/assets/shiftline-light.png) |
+
+</details>
+
 ## Download (Windows 11, macOS & Linux)
 
 - **Windows 11:** **[Download Shiftline_0.5.0_x64-setup.exe](https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.5.0_x64-setup.exe)** *(Windows 11 x64 · per-user installer, no admin rights required)*
@@ -99,7 +116,11 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 | [LICENSE](LICENSE) | MIT License |
 | [PRIVACY.md](PRIVACY.md) | Privacy Policy (100% local-only, zero telemetry, zero network requests) |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting policy (GitHub Security Advisories) and supported versions |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contributor guidelines, local testing, security rules, and safe PSA paste reporting |
 | [SECURITY-STANDARDS.md](docs/SECURITY-STANDARDS.md) | Permanent security, SAST, Tauri perimeter, and safe file I/O guardrails |
+| [PRODUCT-MATURITY-AND-LAUNCH-PLAN.md](docs/PRODUCT-MATURITY-AND-LAUNCH-PLAN.md) | Product maturity scorecard and phased launch roadmap |
+| [SIGNPATH-APPLICATION-NOTES.md](docs/SIGNPATH-APPLICATION-NOTES.md) | Ready-to-paste notes for SignPath Foundation open-source Windows code signing |
+| [LAUNCH-OUTREACH-TEMPLATES.md](docs/LAUNCH-OUTREACH-TEMPLATES.md) | Beta-tester outreach and community soft-launch templates |
 | [REQUIREMENTS.md](docs/REQUIREMENTS.md) | Functional and non-functional requirements with IDs, priorities and acceptance criteria |
 | [DATA-MODEL.md](docs/DATA-MODEL.md) | Entities, fields, shift logic, storage file and JSON format |
 | [BACKUP-RESTORE-SPEC.md](docs/BACKUP-RESTORE-SPEC.md) | Local Backup & Restore specification (Encrypted `.slbak` & Unencrypted `.json`, scheduling, OS keyring, restore) |

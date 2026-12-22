@@ -3,6 +3,7 @@
    Strictly local-only: system fonts only, zero external resources.
    ===================================================================== */
 :root {
+  color-scheme: light;
   --font-sans: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'Cascadia Mono', 'Cascadia Code', 'Consolas', 'Courier New', monospace;
 
@@ -66,6 +67,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg-app: #202020;
     --bg-sidebar: #202020;
     --bg-main: #272727;
@@ -116,6 +118,7 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg-app: #202020;
   --bg-sidebar: #202020;
   --bg-main: #272727;
@@ -183,7 +186,7 @@ html, body {
 button, input, select, textarea {
   font-family: inherit;
   font-size: inherit;
-  color: inherit;
+  color: var(--text-primary);
 }
 
 button {
