@@ -20,7 +20,7 @@ This one-page summary supports company IT and security approval for installing *
 | **OS Credential Store (Optional)** | Used **only** when the user explicitly enables scheduled **encrypted** backups: caches the user's passphrase or Recovery Key locally via Windows Credential Manager, macOS Keychain, or Linux Secret Service (`org.freedesktop.secrets` over local Unix D-Bus socket — zero network sockets). Gracefully falls back when unavailable on minimal Linux desktops. |
 | **Cloud-sync protection (NFR-L4)** | Live state (`data.json`) defaults strictly to non-roaming local app data (`%LOCALAPPDATA%` / `~/Library/Application Support` / `~/.local/share`). Selecting a cloud-synced folder (OneDrive, Dropbox, Google Drive, iCloud, Linux GVFS) displays encrypted reassurance in `.slbak` mode or requires explicit warning confirmation in unencrypted `.json` mode. |
 | **Unix file permissions** | On macOS and Linux, Shiftline writes `data.json`, `backup-config.json`, `data.pre-restore.json`, and backup files with `0600` (`rw-------`) owner-only permissions. |
-| **Updates** | Manual only — the app never downloads or self-updates. |
+| **Updates** | Manual only — the app never downloads, checks in the background, or self-updates. Clicking the optional **Check for updates ↗** button in Settings hands off a hardcoded GitHub Releases URL (`https://github.com/tol8901/shiftline/releases/latest`) to the user's external OS browser; `shiftline.exe` itself compiles zero HTTP clients and makes zero network requests. |
 
 ## Filesystem, Registry & Privilege Footprint (NFR-L3, NFR-I1)
 

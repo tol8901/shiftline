@@ -50,6 +50,8 @@
 > **Privacy & IT note:** Shiftline stores all ticket data locally (`%LOCALAPPDATA%\Shiftline\data.json` on Windows, `~/Library/Application Support/Shiftline/data.json` on macOS, `~/.local/share/Shiftline/data.json` on Linux) and makes zero network connections. See [PRIVACY.md](PRIVACY.md), [IT-SECURITY-SHEET.md](docs/IT-SECURITY-SHEET.md), and [LICENSE](LICENSE) (MIT).
 >
 > **macOS first-launch note (unsigned build):** If macOS Gatekeeper warns that the developer cannot be verified, right-click `Shiftline.app` → **Open** (or run `xattr -dr com.apple.quarantine /Applications/Shiftline.app`).
+>
+> **Updating Shiftline:** Shiftline never auto-updates or checks the network in the background. To check for a newer release manually, open **Settings → Check for updates ↗** (opens GitHub Releases in your default browser while keeping Shiftline 100% offline), or click **Watch → Custom → Releases** on GitHub for release notifications. Installing a newer version over an existing install preserves all local ticket data (`data.json`).
 
 ## Verification
 

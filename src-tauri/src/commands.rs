@@ -815,6 +815,11 @@ pub fn send_followup_notification(
 }
 
 #[tauri::command]
+pub fn open_releases_page() -> Result<(), String> {
+    win_platform::open_releases_page()
+}
+
+#[tauri::command]
 pub fn confirm_close_window(
     runtime: State<'_, AppRuntimeState>,
     window: WebviewWindow,

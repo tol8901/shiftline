@@ -388,6 +388,12 @@ async function runE2E() {
     const settingsModal = doc.getElementById('modal-settings');
     assertTrue(settingsModal.classList.contains('open'), 'Settings modal opened');
     assertEqual(doc.getElementById('setting-customer-sort').value, 'manual', 'Settings reflects manual customer order');
+    const checkUpdatesBtn = doc.getElementById('btn-check-updates');
+    assertTrue(Boolean(checkUpdatesBtn), 'Check for updates button present in Settings footer');
+    assertTrue(
+      (checkUpdatesBtn.title || '').toLowerCase().includes('zero network'),
+      'Check for updates button documents zero-network browser hand-off'
+    );
 
     // Theme switching
     setInputValue(doc.getElementById('setting-theme'), 'dark', 'change');

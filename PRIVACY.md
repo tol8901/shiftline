@@ -1,6 +1,6 @@
 # Privacy Policy — Shiftline
 
-*Last updated: 2026-12-21*
+*Last updated: 2026-12-22*
 
 ## Summary
 
@@ -12,7 +12,7 @@
   - **Windows:** `%LOCALAPPDATA%\Shiftline\`
   - **macOS:** `~/Library/Application Support/Shiftline/`
   - **Linux:** `$XDG_DATA_HOME/Shiftline/` (typically `~/.local/share/Shiftline/`)
-- **Zero network footprint:** Shiftline contains no cloud SDKs, no remote fonts or CDNs, no analytics or crash-reporting libraries, and no auto-updater. Outbound network connections from the application webview are blocked via a strict Content Security Policy (`connect-src 'none'`), a Rust navigation guard, and minimal least-privilege capabilities (`core:default`).
+- **Zero network footprint:** Shiftline contains no cloud SDKs, no remote fonts or CDNs, no analytics or crash-reporting libraries, and no auto-updater. Outbound network connections from the application webview are blocked via a strict Content Security Policy (`connect-src 'none'`), a Rust navigation guard, and minimal least-privilege capabilities (`core:default`). Clicking the optional manual **Check for updates ↗** button in Settings simply opens the public GitHub Releases page in your external system web browser — Shiftline itself never makes network requests.
 
 ## Optional Local Backup & Restore
 

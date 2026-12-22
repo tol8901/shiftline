@@ -225,6 +225,7 @@ pub fn run() {
             commands::set_window_theme,
             commands::show_main_window,
             commands::send_followup_notification,
+            commands::open_releases_page,
             commands::confirm_close_window,
         ])
         .build(tauri::generate_context!())
