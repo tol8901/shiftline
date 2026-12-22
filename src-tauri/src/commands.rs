@@ -30,6 +30,7 @@ pub struct StorageInfo {
     pub active_backup_dir: String,
     pub backup_cloud_check: CloudSyncCheck,
     pub backups: Vec<BackupEntry>,
+    pub is_packaged_msix: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -173,6 +174,7 @@ pub fn get_storage_info(
         active_backup_dir: clean_display_path(&active_bdir),
         backup_cloud_check: cloud_check,
         backups,
+        is_packaged_msix: win_platform::is_packaged_msix(),
     }
 }
 
