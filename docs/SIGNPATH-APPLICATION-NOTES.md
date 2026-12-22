@@ -1,13 +1,29 @@
 # SignPath Foundation Application Notes (Open-Source Windows Code Signing)
 
-Ready-to-paste reference answers for applying to the [SignPath Foundation](https://signpath.org/) free open-source Windows code-signing program once `v0.5.1` is published.
+Reference notes, submission history, and re-application criteria for the [SignPath Foundation](https://signpath.org/) free open-source Windows code-signing program.
+
+---
+
+## Submission History & Status
+
+- **2026-12-22 — Initial Application Submitted & Deferred (Visibility Threshold):**
+  - SignPath Foundation reviewed the submission and noted that the deferral was **not** a judgment on Shiftline's code or security quality, purely that the Foundation program requires established **public visibility and community adoption signals** before issuing a Foundation certificate:
+    - Community adoption (GitHub stars, forks, contributors)
+    - External articles or independent references/discussions (Reddit, Stack Overflow, YouTube, etc.)
+    - Evidence of sustained public activity and engagement
+  - SignPath explicitly encouraged reapplying once Shiftline gains broader public recognition.
+- **Interim Windows Signing Strategy ($0):**
+  - Publish Shiftline on the **Microsoft Store (MSIX)** (see [docs/packaging/msix/README.md](packaging/msix/README.md)) so Windows 10/11 users immediately get Microsoft-signed installs with zero SmartScreen warnings while building real-world user traction.
+  - Once public visibility milestones below are reached, reapply to SignPath Foundation to sign standalone GitHub Releases `.exe` / NSIS installers as well (or evaluate **Certum Open Source Code Signing ~€49/yr** if standalone `.exe` signing is needed earlier).
 
 ---
 
 ## Project & Organization Profile
 
 - **Project Name:** Shiftline
-- **Project / Repository URL:** `https://github.com/tol8901/shiftline`
+- **Website URL:** `https://tol8901.github.io/shiftline/`
+- **Repository URL:** `https://github.com/tol8901/shiftline`
+- **Wiki URL:** `https://github.com/tol8901/shiftline/wiki`
 - **Maintainer GitHub Handle:** `tol8901`
 - **License:** MIT License (`Copyright (c) 2026 tol8901` — see [`LICENSE`](../LICENSE))
 - **Privacy Policy URL:** `https://github.com/tol8901/shiftline/blob/main/PRIVACY.md`
@@ -16,9 +32,15 @@ Ready-to-paste reference answers for applying to the [SignPath Foundation](https
 
 ---
 
+## Tagline (Ready to Paste)
+
+> A local-only, open-source desktop shift notepad for MSP and IT operations engineers to track open tickets across shifts with zero network traffic.
+
+---
+
 ## Project Purpose & Description (Ready to Paste)
 
-> Shiftline is a free, open-source, 100% local-only desktop shift notepad for Managed Service Provider (MSP) and IT operations engineers. Built with Tauri 2 (Rust backend + Microsoft Edge WebView2 UI), it lets engineers paste plain-text ticket lines from any ticketing system, group them by customer, track shift-scoped "checked" status and next actions, and store everything strictly on the local filesystem (`%LOCALAPPDATA%\Shiftline\`) with zero PSA API integrations, zero telemetry, and zero outbound network requests.
+> Shiftline is a free, open-source, strictly local-only desktop shift notepad built for Managed Service Provider (MSP) and IT operations engineers. It lets engineers paste plain-text ticket lists from any ticketing system, organize work by customer, track which tickets have been checked during the current shift without midnight resets, record next actions and follow-up reminders, and generate clean shift handover summaries. All data stays strictly on the user's local filesystem with zero PSA integrations, zero telemetry, and zero outbound network requests.
 
 ---
 
@@ -42,10 +64,12 @@ Ready-to-paste reference answers for applying to the [SignPath Foundation](https
 
 ---
 
-## Pre-Submission Checklist
+## Re-Application Readiness Checklist
 
-- [ ] `v0.5.1` tag is published on GitHub Releases with `SHA256SUMS` and GitHub Artifact Attestations.
-- [ ] `LICENSE`, `PRIVACY.md`, `SECURITY.md`, `CONTRIBUTING.md`, and `README.md` (with screenshots) are live on `main`.
-- [ ] GitHub Discussions and Topics are enabled on `tol8901/shiftline`.
-- [ ] Submit application at `https://signpath.org/` using `tol8901` GitHub authentication.
-- [ ] After approval, integrate the SignPath GitHub Action into `.github/workflows/release.yml` via PR and cut signed `v0.5.2`.
+- [x] `v0.5.1` published on GitHub Releases with `SHA256SUMS` and verified GitHub Artifact Attestations.
+- [x] `LICENSE`, `PRIVACY.md`, `SECURITY.md`, `CONTRIBUTING.md`, GitHub Wiki, and landing website (`https://tol8901.github.io/shiftline/`) are live.
+- [x] GitHub Discussions, Topics, branch protection Ruleset, and SonarCloud Quality Gate are active.
+- [ ] Microsoft Store listing live with public installs/reviews.
+- [ ] External community visibility established (e.g., 50+ GitHub stars, public `r/msp` / LinkedIn / community discussion threads, external feedback issues/PRs, and multiple sustained releases).
+- [ ] Reapply at `https://signpath.org/` with updated reputation links (Store listing, Reddit/community threads, GitHub Insights, download counts).
+- [ ] After approval, integrate the SignPath GitHub Action into `.github/workflows/release.yml` via PR to sign standalone Windows `.exe` releases automatically.

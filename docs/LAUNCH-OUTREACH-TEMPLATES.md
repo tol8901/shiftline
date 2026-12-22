@@ -1,8 +1,8 @@
 # Shiftline Launch & Beta Outreach Templates
 
-Ready-to-use templates for recruiting initial MSP/IT beta testers and running the public soft launch once `v0.5.1` is published with screenshots.
+Ready-to-use templates for recruiting initial MSP/IT beta testers and running the public soft launch once personal self-testing and (ideally) the Microsoft Store listing are complete.
 
-> **Note:** Customize placeholders (such as `[Name]` or release links) before sending, and always clarify that screenshots and sample ticket lines use synthetic demo data.
+> **Note:** Customize placeholders (such as `[Name]` or `[Microsoft Store link]`) before sending, and always clarify that screenshots and sample ticket lines use synthetic demo data.
 
 ---
 
@@ -18,10 +18,11 @@ The problem it solves: keeping track of which open tickets across different cust
 Key constraint by design: it is 100% local-only (zero cloud, zero PSA APIs, zero telemetry, zero outbound network traffic).
 
 Could you try using it for one full work week without me walking you through it?
-Download (Windows 11 per-user installer, macOS, or Linux):
-https://github.com/tol8901/shiftline/releases/latest
+Overview, GIF tour & downloads: https://tol8901.github.io/shiftline/
+Microsoft Store (Windows 11, Microsoft-signed): [Microsoft Store link — or use GitHub Releases below]
+Direct downloads (Win/Mac/Linux): https://github.com/tol8901/shiftline/releases/latest
 
-Note: Windows binaries are currently unsigned (SmartScreen warning on first run), so let me know if that blocks you on a work machine. After Day 5, I'd love to ask you 4 quick questions. Appreciate it!
+After Day 5, I'd love to ask you 4 quick questions. Appreciate it!
 ```
 
 ### Day-5 Follow-Up Questions (Send After 5 Workdays)
@@ -52,16 +53,18 @@ I built **Shiftline** (MIT licensed, Windows 11 / macOS / Linux) to solve just t
 - **Grouped by Customer**, with a **Checked this shift** marker (resets only when *you* start your next shift), 4 **status** states (*Action required*, *Waiting*, *Scheduled*, *Monitoring*), **follow-up** timers, and a one-click **handover summary**.
 - **Strictly local-only / zero network:** All data stays in `%LOCALAPPDATA%\Shiftline\data.json` (or OS equivalent). Strict CSP (`connect-src 'none'`), zero telemetry, zero auto-updaters. Optional encrypted local backups (`.slbak`, `Argon2id` + `XChaCha20-Poly1305`) are off by default.
 
-*(All screenshots in the repo use built-in synthetic demo data — zero real client data.)*
+*(All screenshots and GIFs use built-in synthetic demo data — zero real client data.)*
 
 **Links:**
-- **Repo & Screenshots:** https://github.com/tol8901/shiftline
-- **Downloads (Win/Mac/Linux + SHA256SUMS + GitHub Attestations):** https://github.com/tol8901/shiftline/releases/latest
+- **Website & Quick Tour:** https://tol8901.github.io/shiftline/
+- **Microsoft Store (Windows 10/11):** [Microsoft Store link — add once published]
+- **GitHub Repo & Wiki:** https://github.com/tol8901/shiftline · https://github.com/tol8901/shiftline/wiki
+- **Direct Downloads (Win/Mac/Linux + SHA256SUMS + GitHub Attestations):** https://github.com/tol8901/shiftline/releases/latest
 - **IT & Security Review Fact Sheet:** https://github.com/tol8901/shiftline/blob/main/docs/IT-SECURITY-SHEET.md
 - **Privacy Policy:** https://github.com/tol8901/shiftline/blob/main/PRIVACY.md
 - **Questions / PSA Paste Edge Cases:** https://github.com/tol8901/shiftline/discussions
 
-*Heads-up on trust/signing:* Windows and macOS installers are currently unsigned while I apply for open-source code signing (SignPath Foundation), so SmartScreen / Gatekeeper will prompt on first launch — build provenance (`gh attestation verify`) and `SHA256SUMS` are published on every release.
+*Note on direct GitHub downloads:* The Microsoft Store build is signed by Microsoft (zero SmartScreen warnings); standalone GitHub `.exe`/`.dmg` downloads include `SHA256SUMS` and `gh attestation verify` build provenance while community adoption builds toward free open-source code signing.
 
 If your PSA exports a weird tab/plain-text format that doesn't parse cleanly, feel free to share **anonymized** example lines via GitHub Issues/Discussions and I'll add test cases for it.
 ```
@@ -79,9 +82,10 @@ I open-sourced **Shiftline** (MIT, Windows 11 / macOS / Linux) as a fast, keyboa
 - Group by customer, track "checked this shift" independently of midnight, set next actions & follow-ups, and export a shift handover
 - 100% local-only by architecture: zero outbound network calls, zero telemetry, strict WebView CSP (`connect-src 'none'`), and opt-in Argon2id + XChaCha20-Poly1305 encrypted local backups
 
-Built with Tauri 2 (Rust) + vanilla ES modules, with automated cross-platform CI, GitHub build attestations, and a public IT Security Fact Sheet for security review. (Screenshots use synthetic demo data.)
+Built with Tauri 2 (Rust) + vanilla ES modules, with automated cross-platform CI, SonarCloud Quality Gate, GitHub build attestations, and a public IT Security Fact Sheet for security review. (Screenshots use synthetic demo data.)
 
-Repo & releases: https://github.com/tol8901/shiftline
+Website & tour: https://tol8901.github.io/shiftline/
+GitHub & Wiki: https://github.com/tol8901/shiftline
 IT Security Fact Sheet: https://github.com/tol8901/shiftline/blob/main/docs/IT-SECURITY-SHEET.md
 Feedback & Discussions: https://github.com/tol8901/shiftline/discussions
 ```

@@ -67,5 +67,62 @@ Why `runFullTrust` is required:
 Shiftline makes zero network connections, collects zero telemetry, requests no `internetClient` capability, and delegates all updates strictly to the Microsoft Store when packaged as MSIX.
 ```
 
-### 5. Optional: Local Windows App Certification Kit (WACK) Smoke Check
-To verify the built `.msix` before uploading, you can run the Windows App Certification Kit (`C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcertui.exe`) after sideloading a self-signed dev test build, or let Partner Center's automated pre-certification validator check the unsigned Store `.msix` on upload.
+### 5. Local Self-Test on Your Windows Machine (Optional Sideloading)
+
+Before registering with Partner Center or uploading to the Microsoft Store, you can test the exact MSIX container behavior locally on your own Windows 11 machine using a temporary local self-signed certificate:
+
+> **Important:** Only use a self-signed certificate for **local dev testing** (`*_dev.msix`). Never sign the `*_store.msix` file you upload to Microsoft Partner Center.
+
+#### A. Build, Sign & Install Locally (Run in an Elevated PowerShell Window)
+
+```powershell
+# 1. Build the local dev MSIX (rebuilds release shiftline.exe + visual assets + resources.pri)
+powershell -ExecutionPolicy Bypass -File scripts\build-msix.ps1
+
+# 2. Create a temporary self-signed code-signing cert matching AppxManifest Publisher (CN=tol8901)
+$cert = New-SelfSignedCertificate `
+  -Type Custom `
+  -Subject "CN=tol8901" `
+  -KeyUsage DigitalSignature `
+  -FriendlyName "Shiftline Local MSIX Dev Test" `
+  -CertStoreLocation "Cert:\CurrentUser\My" `
+  -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+
+# 3. Temporarily trust the cert on this machine so Windows allows local sideloading
+$cerPath = "src-tauri\target\msix\shiftline-dev-test.cer"
+Export-Certificate -Cert $cert -FilePath $cerPath | Out-Null
+Import-Certificate -FilePath $cerPath -CertStoreLocation "Cert:\LocalMachine\TrustedPeople" | Out-Null
+
+# 4. Sign the dev .msix with signtool.exe from the installed Windows SDK
+$signtool = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" |
+  Sort-Object FullName -Descending | Select-Object -First 1).FullName
+$msix = (Get-Item "src-tauri\target\msix\Shiftline_*_x64_dev.msix" |
+  Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+& $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $msix
+
+# 5. Install and launch Shiftline from Start Menu
+Add-AppxPackage -Path $msix
+```
+
+#### B. What to Verify During Local MSIX Self-Testing
+
+1. **Launch & Icon:** Open **Shiftline** from the Start menu — verify crisp taskbar/Start icon (unplated, no colored tile box) and clean WebView2 rendering in Light & Dark themes.
+2. **Store Policy 10.2.5 Compliance:** Open **Settings** (`⚙`) → confirm the external **Check for updates ↗** button is **hidden** and replaced by *"Updates managed by Microsoft Store"*.
+3. **VFS Explorer Resolution:** Click **Open folder** next to *Data file location* → confirm Windows File Explorer opens `...\AppData\Local\Packages\tol8901.Shiftline.Dev_...\LocalCache\Local\Shiftline` showing your live `data.json` (not an empty unvirtualized folder).
+4. **Full Feature Pass:** Test Paste & Reconcile, Handover (`H`), follow-up desktop notification, manual `.slbak` & `.json` export/restore to `Documents`, and opt-in encrypted scheduled backups (Windows Credential Manager).
+
+#### C. Clean Up After Local Self-Testing (Uninstall Dev Package & Remove Temp Cert)
+
+```powershell
+# Uninstall the dev MSIX package
+Get-AppxPackage -Name "tol8901.Shiftline.Dev" | Remove-AppxPackage
+
+# Remove temporary self-signed dev cert from both stores
+Get-ChildItem "Cert:\CurrentUser\My" | Where-Object { $_.FriendlyName -eq "Shiftline Local MSIX Dev Test" } | Remove-Item
+Get-ChildItem "Cert:\LocalMachine\TrustedPeople" | Where-Object { $_.Subject -eq "CN=tol8901" } | Remove-Item
+```
+
+### 6. Optional: Windows App Certification Kit (WACK)
+
+While the local dev MSIX is installed, you can also run Microsoft's official **Windows App Certification Kit** (`C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcertui.exe` → *Validate Store App* → select *Shiftline*) to confirm local certification compliance before uploading the unsigned Store `.msix` to Partner Center.
+
