@@ -326,6 +326,72 @@
           </div>
         </div>
 
+        <div class="install-guide">
+          <h3>First-Time Installation Guide (Unsigned Open-Source Builds)</h3>
+          <p class="install-intro">
+            Shiftline is a free, independent open-source project without a paid commercial code-signing certificate yet.
+            Because the installers are currently unsigned, Windows SmartScreen and macOS Gatekeeper will warn on first launch.
+            You can verify any download against <code>SHA256SUMS</code> or GitHub Artifact Attestations below before running it.
+          </p>
+
+          <details class="install-item" open>
+            <summary>Windows 11 (x64) — Per-User Installer or Portable Executable</summary>
+            <div class="install-body">
+              <p><strong>Option A — Per-User Installer (<code>Shiftline_0.5.1_x64-setup.exe</code>, recommended, no admin rights):</strong></p>
+              <ol>
+                <li>Download <code>Shiftline_0.5.1_x64-setup.exe</code> above. If Edge or Chrome says it <em>"isn't commonly downloaded"</em>, click <strong>…</strong> → <strong>Keep</strong> → <strong>Show more</strong> → <strong>Keep anyway</strong>.</li>
+                <li>Double-click the installer. When Windows Defender SmartScreen displays <strong>"Windows protected your PC"</strong>, click <strong>More info</strong> → confirm the filename → click <strong>Run anyway</strong>.</li>
+                <li>Finish the short setup wizard (installs under <code>%LOCALAPPDATA%\Programs\Shiftline</code> without admin privileges) and launch <strong>Shiftline</strong> from the Start menu.</li>
+              </ol>
+              <p><strong>Option B — Portable Executable (<code>shiftline.exe</code>):</strong></p>
+              <ol>
+                <li>Move <code>shiftline.exe</code> to a local folder (e.g., <code>C:\Tools\Shiftline\</code>).</li>
+                <li>Right-click <code>shiftline.exe</code> → <strong>Properties</strong> → check <strong>Unblock</strong> → <strong>Apply</strong> → <strong>OK</strong> (or run <code>Unblock-File .\shiftline.exe</code> in PowerShell).</li>
+                <li>Double-click <code>shiftline.exe</code> to run (if SmartScreen still prompts, click <strong>More info</strong> → <strong>Run anyway</strong>).</li>
+              </ol>
+            </div>
+          </details>
+
+          <details class="install-item" open>
+            <summary>macOS (Apple Silicon &amp; Intel — macOS 12 through macOS 15 Sequoia+)</summary>
+            <div class="install-body">
+              <ol>
+                <li>Download <code>Shiftline_0.5.1_universal.dmg</code>, double-click to mount it, drag <strong>Shiftline.app</strong> into <strong>Applications</strong>, and eject the disk image.</li>
+                <li>Open <strong>Shiftline</strong> once from <strong>Applications</strong>. When macOS Gatekeeper blocks the unsigned app, click <strong>Done</strong> / <strong>OK</strong> (do <em>not</em> click <em>Move to Trash</em>).</li>
+                <li><strong>GUI Method (macOS 15 Sequoia+ and macOS 13–14):</strong> Open <strong>System Settings</strong> → <strong>Privacy &amp; Security</strong> → scroll to <strong>Security</strong> → click <strong>Open Anyway</strong> next to Shiftline → authenticate → click <strong>Open</strong>. <em>(On macOS 12–14, right-clicking <code>Shiftline.app</code> → Open also works.)</em></li>
+                <li><strong>Terminal Method (fastest — works on all macOS versions, including if macOS says the app <em>"is damaged"</em>):</strong></li>
+              </ol>
+              <pre><code>xattr -cr /Applications/Shiftline.app
+open /Applications/Shiftline.app</code></pre>
+            </div>
+          </details>
+
+          <details class="install-item">
+            <summary>Linux — Ubuntu / Debian (.deb)</summary>
+            <div class="install-body">
+              <ol>
+                <li>Download <code>Shiftline_0.5.1_amd64.deb</code> (Ubuntu 22.04 / 24.04 LTS, Debian 12+, x86_64).</li>
+                <li>Open a terminal in your Downloads folder and install with <code>apt</code> (automatically resolves WebKitGTK 4.1 &amp; GTK3):</li>
+              </ol>
+              <pre><code>sudo apt update
+sudo apt install ./Shiftline_0.5.1_amd64.deb</code></pre>
+              <p>Launch <strong>Shiftline</strong> from your desktop menu or run <code>shiftline</code>. Optional: install <code>libnotify-bin</code> for desktop follow-up reminders.</p>
+            </div>
+          </details>
+
+          <details class="install-item">
+            <summary>Linux — RHEL / Rocky / AlmaLinux / Fedora (.rpm)</summary>
+            <div class="install-body">
+              <ol>
+                <li>Download <code>Shiftline-0.5.1-1.x86_64.rpm</code> (RHEL 10, Rocky 10, Alma 10, Fedora 40+, x86_64).</li>
+                <li>Open a terminal in your Downloads folder and install with <code>dnf</code>:</li>
+              </ol>
+              <pre><code>sudo dnf install ./Shiftline-0.5.1-1.x86_64.rpm</code></pre>
+              <p>If your distro policy rejects unsigned local RPMs, verify <code>SHA256SUMS</code> / <code>gh attestation verify</code> first, then run <code>sudo dnf install --nogpgcheck ./Shiftline-0.5.1-1.x86_64.rpm</code>.</p>
+            </div>
+          </details>
+        </div>
+
         <div class="verify-box">
           <h3>Verify Build Provenance &amp; Checksums</h3>
           <p>Confirm any downloaded artifact was built by Shiftline's official GitHub Actions release workflow:</p>
@@ -333,7 +399,7 @@
           <p class="verify-sub">
             View all release files and <a href="https://github.com/tol8901/shiftline/releases/latest/download/SHA256SUMS" target="_blank" rel="noopener noreferrer"><code>SHA256SUMS</code></a> on the
             <a href="https://github.com/tol8901/shiftline/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases page</a>.
-            <em>Note: Windows and macOS binaries are currently unsigned while open-source code signing (SignPath Foundation) is under review.</em>
+            <em>Note: Releases are currently unsigned open-source builds; verify build provenance or SHA-256 checksums before running.</em>
           </p>
         </div>
       </div>
