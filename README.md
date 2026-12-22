@@ -9,6 +9,8 @@
 
 > A local-only, PSA-agnostic shift notepad for MSP engineers.
 
+**[Overview](#problem)** · **[Usage Examples & GIFs](docs/USAGE-EXAMPLES.md)** · **[Wiki](https://github.com/tol8901/shiftline/wiki/Usage-Examples)** · **[Download](#download-windows-11-macos--linux)** · **[Verification](#verification)** · **[IT Security](docs/IT-SECURITY-SHEET.md)** · **[Discussions](https://github.com/tol8901/shiftline/discussions)**
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/shiftline-dark.png">
@@ -25,6 +27,17 @@
 | ![Shiftline Dark Theme](docs/assets/shiftline-dark.png) | ![Shiftline Light Theme](docs/assets/shiftline-light.png) |
 
 </details>
+
+## Quick Tour (15-Second Workflow)
+
+![Shiftline 5-step Quick Tour animated screencast](docs/assets/shiftline-quick-tour.gif)
+
+1. **Paste (`Ctrl+V` / `⌘V`):** Copy ticket lines from any PSA and paste anywhere — parsed & reconciled locally.
+2. **Group & Triage (`1`–`4`):** Organize by customer, set status, write your **Next action**, and set follow-up reminders.
+3. **Check This Shift (`Space`):** Track tickets reviewed during your current shift — survives midnight until you start the next shift.
+4. **Handover (`H`):** Generate a clean plain-text handover summary ready to copy.
+
+👉 **[Explore the full Usage Examples, Screencast GIFs & Shortcuts Guide →](docs/USAGE-EXAMPLES.md)** *(also available in the **[GitHub Wiki tab](https://github.com/tol8901/shiftline/wiki/Usage-Examples)**)*
 
 ## Download (Windows 11, macOS & Linux)
 
@@ -117,6 +130,7 @@ A Microsoft To Do–style desktop app where each item is **one line of plain tex
 | [PRIVACY.md](PRIVACY.md) | Privacy Policy (100% local-only, zero telemetry, zero network requests) |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting policy (GitHub Security Advisories) and supported versions |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contributor guidelines, local testing, security rules, and safe PSA paste reporting |
+| [USAGE-EXAMPLES.md](docs/USAGE-EXAMPLES.md) | Step-by-step usage examples, animated GIF screencasts, screenshots, and keyboard shortcut cheat sheet |
 | [SECURITY-STANDARDS.md](docs/SECURITY-STANDARDS.md) | Permanent security, SAST, Tauri perimeter, and safe file I/O guardrails |
 | [PRODUCT-MATURITY-AND-LAUNCH-PLAN.md](docs/PRODUCT-MATURITY-AND-LAUNCH-PLAN.md) | Product maturity scorecard and phased launch roadmap |
 | [SIGNPATH-APPLICATION-NOTES.md](docs/SIGNPATH-APPLICATION-NOTES.md) | Ready-to-paste notes for SignPath Foundation open-source Windows code signing |
