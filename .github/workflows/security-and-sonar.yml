@@ -28,6 +28,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Verify SonarQube token availability (fail-closed on fork PRs)
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [[ -z "$SONAR_TOKEN" ]]; then
+            echo "::error::SonarQube Quality Gate is blocked: SONAR_TOKEN is withheld on external fork PRs for security. A maintainer must review the diff and run a trusted SonarQube scan before this PR can proceed."
+            exit 1
+          fi
+
       - name: SonarQube Cloud Scan
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:

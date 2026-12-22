@@ -32,6 +32,7 @@ Every contribution must preserve these invariants:
    - `SonarQube Quality Gate` (Security Rating = `A`, zero open bugs/vulnerabilities)
    - `Rust Security Audit, Clippy & Tests` (`cargo clippy -- -D warnings`, `cargo test`, `cargo audit`)
    - Cross-platform CI (`test-windows`, `test-macos`, `test-linux` via `.github/workflows/ci.yml`)
+   - **External / Fork PR note:** For security, GitHub withholds `SONAR_TOKEN` on fork PRs so `SonarQube Quality Gate` fails closed until a maintainer reviews the diff and triggers a trusted SonarQube scan. Any SonarQube, Clippy, RustSec, or CI findings will receive review feedback and block merge until all checks are green.
 
 ## Strict Bans
 
