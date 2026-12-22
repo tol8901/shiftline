@@ -170,11 +170,11 @@ Get-FileHash .\Shiftline_0.5.1_x64-setup.exe -Algorithm SHA256
 During a shift an MSP engineer juggles many tickets across many customer companies. The PSA (Autotask, ConnectWise, etc.) is the system of record, but it is a poor *personal working list*:
 
 - There is no quick, at-a-glance view of "which of my tickets have I already looked at this shift, and which ones need me to do something".
-- Generic to-do apps (e.g. Microsoft To Do) don't group by customer, and their "today" logic resets at midnight — which breaks for a shift that runs until 24:00 and is reviewed at the very end.
+- General-purpose to-do apps are designed around personal daily checklists rather than customer-grouped ticket queues, and their calendar-day "Today" views roll over at midnight — which doesn't fit shifts that run past 24:00.
 
 ## Solution in one sentence
 
-A Microsoft To Do–style desktop app where each item is **one line of plain text (ticket number + header)** pasted from any PSA, grouped by **customer**, with a **colour status**, a **"checked this shift"** marker, and a **next-action** note — stored **only on the local machine**.
+A clean, Fluent-style desktop shift notepad where each item is **one line of plain text (ticket number + header)** pasted from any PSA, grouped by **customer**, with a **colour status**, a **"checked this shift"** marker, and a **next-action** note — stored **only on the local machine**.
 
 ## Goals
 
