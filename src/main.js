@@ -2652,6 +2652,14 @@ async function refreshDesktopStorageUI() {
     document.getElementById('setting-data-path').value = info.dataFile;
     document.getElementById('setting-backup-path').value = info.activeBackupDir;
 
+    const checkUpdatesBtn = document.getElementById('btn-check-updates');
+    const storeUpdatesNote = document.getElementById('settings-store-updates-note');
+    if (checkUpdatesBtn && storeUpdatesNote) {
+      const isStoreMsix = Boolean(info.isPackagedMsix);
+      checkUpdatesBtn.style.display = isStoreMsix ? 'none' : '';
+      storeUpdatesNote.style.display = isStoreMsix ? 'inline' : 'none';
+    }
+
     const warnEl = document.getElementById('backup-cloud-warning');
     if (info.backupCloudCheck?.isCloudSynced) {
       warnEl.style.display = 'block';

@@ -1,4 +1,6 @@
 use std::path::Path;
+#[cfg(any(windows, test))]
+use std::path::PathBuf;
 use tauri::{Emitter, Theme, WebviewWindow};
 
 #[cfg(windows)]
@@ -290,14 +292,118 @@ pub fn install_power_resume_hook(window: &WebviewWindow) {
     });
 }
 
+/// Returns the Windows MSIX Package Family Name when Shiftline is running inside an MSIX
+/// package (such as a Microsoft Store installation), or `None` for standalone / non-Windows builds.
+#[cfg(windows)]
+pub fn current_package_family_name() -> Option<String> {
+    use windows_sys::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS};
+    use windows_sys::Win32::Storage::Packaging::Appx::GetCurrentPackageFamilyName;
+
+    let mut len: u32 = 0;
+    // SAFETY: Passing a null buffer with `len = 0` queries the required UTF-16 buffer length.
+    let status = unsafe { GetCurrentPackageFamilyName(&mut len, std::ptr::null_mut()) };
+    if status != ERROR_INSUFFICIENT_BUFFER || len == 0 {
+        return None;
+    }
+
+    let mut buf = vec![0u16; len as usize];
+    // SAFETY: `buf` has space for `len` UTF-16 code units as reported by the prior call.
+    let status = unsafe { GetCurrentPackageFamilyName(&mut len, buf.as_mut_ptr()) };
+    if status != ERROR_SUCCESS || len == 0 {
+        return None;
+    }
+
+    let used = (len as usize).min(buf.len());
+    let trimmed = &buf[..used];
+    let without_nul = trimmed.strip_suffix(&[0]).unwrap_or(trimmed);
+    let name = String::from_utf16_lossy(without_nul);
+    if name.trim().is_empty() {
+        None
+    } else {
+        Some(name)
+    }
+}
+
+#[cfg(not(windows))]
+pub fn current_package_family_name() -> Option<String> {
+    None
+}
+
+/// Returns `true` when Shiftline is running inside a Windows MSIX package.
+pub fn is_packaged_msix() -> bool {
+    current_package_family_name().is_some()
+}
+
+/// Maps a `%LOCALAPPDATA%\...` path to its real MSIX host-visible location under
+/// `%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\Local\...` so external
+/// `explorer.exe` opens the actual virtualized directory instead of an empty host folder.
+#[cfg(any(windows, test))]
+fn resolve_msix_virtualized_path(
+    dir: &Path,
+    local_app_data: &Path,
+    package_family_name: &str,
+) -> Option<PathBuf> {
+    if package_family_name.trim().is_empty() {
+        return None;
+    }
+
+    let clean_dir = clean_display_path(dir);
+    let clean_local = clean_display_path(local_app_data);
+    let dir_parts: Vec<&str> = clean_dir
+        .split(['\\', '/'])
+        .filter(|s| !s.is_empty())
+        .collect();
+    let local_parts: Vec<&str> = clean_local
+        .split(['\\', '/'])
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    if local_parts.is_empty() || dir_parts.len() < local_parts.len() {
+        return None;
+    }
+
+    let prefix_matches = local_parts
+        .iter()
+        .zip(dir_parts.iter())
+        .all(|(a, b)| a.eq_ignore_ascii_case(b));
+    if !prefix_matches {
+        return None;
+    }
+
+    let rel_parts = &dir_parts[local_parts.len()..];
+    if rel_parts
+        .first()
+        .is_some_and(|seg| seg.eq_ignore_ascii_case("Packages"))
+    {
+        return None;
+    }
+
+    let mut out = PathBuf::from(clean_local);
+    out.push("Packages");
+    out.push(package_family_name.trim());
+    out.push("LocalCache");
+    out.push("Local");
+    for seg in rel_parts {
+        out.push(seg);
+    }
+    Some(out)
+}
+
 /// Opens a validated Shiftline directory in the OS file manager (FR-M4).
 pub fn open_folder_in_file_manager(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir)
         .map_err(|e| format!("Could not ensure folder exists: {}", e))?;
-    let clean = clean_display_path(dir);
 
     #[cfg(windows)]
     {
+        let target_dir = current_package_family_name()
+            .and_then(|pfn| {
+                let local = std::env::var_os("LOCALAPPDATA")?;
+                let candidate = resolve_msix_virtualized_path(dir, Path::new(&local), &pfn)?;
+                candidate.exists().then_some(candidate)
+            })
+            .unwrap_or_else(|| dir.to_path_buf());
+        let clean = clean_display_path(&target_dir);
         std::process::Command::new("explorer.exe")
             .arg(&clean)
             .spawn()
@@ -307,6 +413,7 @@ pub fn open_folder_in_file_manager(dir: &Path) -> Result<(), String> {
 
     #[cfg(target_os = "macos")]
     {
+        let clean = clean_display_path(dir);
         std::process::Command::new("open")
             .arg(&clean)
             .spawn()
@@ -316,6 +423,7 @@ pub fn open_folder_in_file_manager(dir: &Path) -> Result<(), String> {
 
     #[cfg(all(unix, not(target_os = "macos")))]
     {
+        let clean = clean_display_path(dir);
         std::process::Command::new("xdg-open")
             .arg(&clean)
             .spawn()
@@ -331,7 +439,15 @@ pub const RELEASES_PAGE_URL: &str = "https://github.com/tol8901/shiftline/releas
 /// Hands off the hardcoded Shiftline GitHub Releases URL to the operating system's
 /// default web browser so users can manually check for updates without Shiftline
 /// compiling any HTTP client or making any network connections.
+/// Disabled in Microsoft Store (MSIX) builds to comply with Store Policy 10.2.5.
 pub fn open_releases_page() -> Result<(), String> {
+    if is_packaged_msix() {
+        return Err(
+            "Updates for Microsoft Store installations are managed automatically by Microsoft Store."
+                .to_string(),
+        );
+    }
+
     #[cfg(windows)]
     {
         use std::ffi::OsStr;
@@ -387,7 +503,8 @@ pub fn open_releases_page() -> Result<(), String> {
 
 #[cfg(test)]
 mod releases_url_tests {
-    use super::RELEASES_PAGE_URL;
+    use super::{is_packaged_msix, resolve_msix_virtualized_path, RELEASES_PAGE_URL};
+    use std::path::Path;
 
     #[test]
     fn releases_page_url_is_strictly_hardcoded_github_https() {
@@ -395,6 +512,44 @@ mod releases_url_tests {
             RELEASES_PAGE_URL,
             "https://github.com/tol8901/shiftline/releases/latest"
         );
+    }
+
+    #[test]
+    fn unpackaged_test_runner_is_not_msix() {
+        assert!(!is_packaged_msix());
+    }
+
+    #[test]
+    fn resolve_msix_virtualized_path_rewrites_local_appdata_only() {
+        let local = Path::new(r"C:\Users\alice\AppData\Local");
+        let pfn = "12345tol8901.Shiftline_abcdef123456";
+
+        let mapped = resolve_msix_virtualized_path(
+            Path::new(r"c:\users\alice\appdata\local\Shiftline\backups"),
+            local,
+            pfn,
+        )
+        .unwrap();
+        let mapped_str = mapped.to_string_lossy().replace('/', "\\");
+        assert!(mapped_str.ends_with(
+            r"Packages\12345tol8901.Shiftline_abcdef123456\LocalCache\Local\Shiftline\backups"
+        ));
+
+        // Already inside Packages\... must not be double-virtualized
+        let already = resolve_msix_virtualized_path(
+            Path::new(r"C:\Users\alice\AppData\Local\Packages\foo\LocalCache\Local\Shiftline"),
+            local,
+            pfn,
+        );
+        assert!(already.is_none());
+
+        // External user-chosen backup folders must remain untouched
+        let external = resolve_msix_virtualized_path(
+            Path::new(r"D:\Backups\Shiftline"),
+            local,
+            pfn,
+        );
+        assert!(external.is_none());
     }
 }
 
