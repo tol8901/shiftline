@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest an improvement to Shiftline's local-only shift workflow.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Architectural Alignment:** Shiftline is **100% local-only** by design. Features involving PSA API integrations, cloud sync, accounts, background telemetry, multi-user collaboration, or sub-levels under Customers are out of scope (see [README.md](https://github.com/tol8901/shiftline#non-goals)).
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Shift Workflow Context
+      description: What slows down or blocks your shift workflow today?
+      placeholder: "During a busy shift handover..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Behavior
+      description: How should Shiftline behave to solve this cleanly?
+      placeholder: "When pressing..."
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: alignment_check
+    attributes:
+      label: Local-Only Alignment Check
+      options:
+        - label: I confirm this proposal works 100% locally with zero PSA APIs, cloud sync, or outbound network calls.
+          required: true
