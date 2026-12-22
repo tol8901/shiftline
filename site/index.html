@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shiftline — Local-Only Shift Notepad for MSP &amp; IT Engineers</title>
+  <meta name="description" content="A free, MIT-licensed, 100% local-only desktop shift notepad for MSP and IT operations engineers. Paste tickets from any PSA, group by customer, track checked-this-shift, and generate handovers with zero network calls.">
+  <meta property="og:title" content="Shiftline — Local-Only Shift Notepad for MSP Engineers">
+  <meta property="og:description" content="Shift-based ticket tracking. Zero PSA integrations. Zero cloud. Zero telemetry. Free &amp; MIT open-source for Windows 11, macOS, and Linux.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tol8901.github.io/shiftline/">
+  <meta property="og:image" content="https://tol8901.github.io/shiftline/assets/shiftline-dark.png">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Shiftline home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span class="brand-name">Shiftline</span>
+        <span class="brand-badge">LOCAL</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#tour">Quick Tour</a>
+        <a href="#features">Features</a>
+        <a href="#walkthroughs">Examples</a>
+        <a href="#security">Security &amp; IT</a>
+        <a href="#download">Download</a>
+        <a href="https://github.com/tol8901/shiftline/wiki" target="_blank" rel="noopener noreferrer">Wiki</a>
+        <a href="https://github.com/tol8901/shiftline" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" title="Switch Light / Dark theme" aria-label="Switch Light or Dark theme">◐</button>
+        <a class="btn btn-primary btn-sm" href="#download">Download v0.5.1</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-copy">
+          <div class="eyebrow">Free &amp; Open Source (MIT) · 100% Local-Only · Zero Telemetry</div>
+          <h1>Shift-based ticket tracking.<br>Zero PSA APIs. Zero cloud.</h1>
+          <p class="hero-sub">
+            A fast, keyboard-first desktop shift notepad for MSP and IT operations engineers.
+            Paste plain-text ticket lines from <em>any</em> ticketing system, group by customer,
+            track what you checked <strong>this shift</strong> (surviving midnight), and copy a clean shift handover — strictly offline.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href="#download">Download Shiftline v0.5.1</a>
+            <a class="btn btn-secondary btn-lg" href="https://github.com/tol8901/shiftline/wiki" target="_blank" rel="noopener noreferrer">Explore Wiki &amp; Guides</a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/tol8901/shiftline" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
+          </div>
+          <div class="hero-meta">
+            <span>Windows 11 (No Admin)</span>
+            <span>·</span>
+            <span>macOS Universal</span>
+            <span>·</span>
+            <span>Ubuntu / Debian (.deb)</span>
+            <span>·</span>
+            <span>RHEL / Fedora (.rpm)</span>
+          </div>
+        </div>
+
+        <figure class="hero-media">
+          <picture>
+            <source media="(prefers-color-scheme: light)" srcset="./assets/shiftline-light.png">
+            <img id="hero-img" src="./assets/shiftline-dark.png" alt="Shiftline desktop app showing customer-grouped tickets, statuses, shift progress bar, and detail pane using synthetic demo data" width="1244" height="722">
+          </picture>
+          <figcaption>Shiftline desktop interface with built-in synthetic demo data (Contoso, Fabrikam, Northwind — zero real client data).</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 15-Second Quick Tour -->
+    <section id="tour" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>15-Second Shift Workflow</h2>
+          <p>Go from a noisy PSA queue to an organized personal shift list in five keyboard-friendly steps.</p>
+        </div>
+        <div class="tour-grid">
+          <div class="media-frame">
+            <img src="./assets/shiftline-quick-tour.gif" alt="5-step animated Shiftline Quick Tour: paste PSA lines, group by customer, triage, mark checked, and copy handover" width="880" height="552" loading="lazy">
+          </div>
+          <ol class="step-list">
+            <li>
+              <span class="step-num">1</span>
+              <div>
+                <h3>Paste from any PSA <kbd>Ctrl+V</kbd></h3>
+                <p>Copy rows from Autotask, ConnectWise, HaloPSA, ServiceNow, Zendesk, or Jira. Shiftline parses and previews changes locally without overwriting existing notes.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num">2</span>
+              <div>
+                <h3>Group cleanly by Customer</h3>
+                <p>See every open ticket under its customer company with live per-group counts and an overall shift progress bar.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num">3</span>
+              <div>
+                <h3>Triage in place <kbd>1</kbd>–<kbd>4</kbd></h3>
+                <p>Set <em>Action required</em>, <em>Waiting</em>, <em>Scheduled</em>, or <em>Monitoring</em>, write your <strong>Next action</strong>, and set follow-up reminders.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num">4</span>
+              <div>
+                <h3>Mark checked this shift <kbd>Space</kbd></h3>
+                <p>Checked status survives midnight and resets only when <em>you</em> click <strong>Start shift</strong> (creating a local recovery snapshot first).</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num">5</span>
+              <div>
+                <h3>Copy shift handover <kbd>H</kbd></h3>
+                <p>Generate a clean plain-text handover grouped by customer — ready for Teams, Slack, email, or your PSA.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built for Real MSP &amp; IT Operations Shifts</h2>
+          <p>Focused on the exact gaps where PSAs and generic to-do lists fall short.</p>
+        </div>
+        <div class="card-grid">
+          <article class="card">
+            <h3>Zero PSA Integrations</h3>
+            <p>No API keys, no OAuth tokens, no browser plugins, and no scrapers. Plain-text copy-paste works with every ticketing system on day one.</p>
+          </article>
+          <article class="card">
+            <h3>Survives Midnight</h3>
+            <p>Shifts don't reset at 00:00. Your "Checked this shift" markers stay intact across late-evening and overnight shifts until you start the next one.</p>
+          </article>
+          <article class="card">
+            <h3>100% Local-Only &amp; Offline</h3>
+            <p>Zero outbound network requests, zero telemetry, strict <code>connect-src 'none'</code> CSP, and native Rust navigation lockdown. Approved easily by corporate IT.</p>
+          </article>
+          <article class="card">
+            <h3>Opt-In Encrypted Backups</h3>
+            <p>Export or schedule portable local backups in <strong>Encrypted (<code>.slbak</code>)</strong> mode using pure-Rust Argon2id + XChaCha20-Poly1305, or opt-in <code>.json</code> with SHA-256 checksums.</p>
+          </article>
+          <article class="card">
+            <h3>Keyboard-First Speed</h3>
+            <p>Navigate with arrows, filter live with <code>/</code>, set statuses with <code>1</code>–<code>4</code>, mark checked with <code>Space</code>, complete with <code>Ctrl+Enter</code> + Undo, and export handovers with <code>H</code>.</p>
+          </article>
+          <article class="card">
+            <h3>Cross-Platform Native</h3>
+            <p>Lightweight Rust + Tauri 2 desktop app with no Electron bloat — installs per-user on Windows 11 with zero admin rights, plus Universal macOS and Linux packages.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Usage Walkthrough Tabs -->
+    <section id="walkthroughs" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Visual Usage Examples</h2>
+          <p>Explore how Shiftline handles PSA grids, local encryption, shift handovers, and custom regex patterns.</p>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Usage walkthroughs">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="paste" type="button">PSA Paste &amp; Reconcile</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="backup" type="button">Encrypted Backups</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="handover" type="button">Shift Handover</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="settings" type="button">Custom Regex &amp; Settings</button>
+        </div>
+
+        <div class="tab-panel active" data-panel="paste" role="tabpanel">
+          <div class="panel-grid">
+            <div class="media-frame">
+              <img src="./assets/usage-paste-and-reconcile.gif" alt="Animated walkthrough of pasting tab-separated PSA rows and picking the header column" width="880" height="552" loading="lazy">
+            </div>
+            <div class="panel-copy">
+              <h3>Smart Paste Reconciliation</h3>
+              <p>Paste multi-column rows straight from Autotask, ConnectWise, HaloPSA, or ServiceNow. Shiftline detects <strong>New</strong>, <strong>Exists</strong>, and <strong>Reopen</strong> tickets automatically so re-pasting your queue never overwrites your notes or checked status.</p>
+              <ul>
+                <li>Remembers your preferred header column per PSA grid width</li>
+                <li>Also accepts plain lines (<code>T20261218.0001 - Printer offline</code>)</li>
+                <li>Inline edit ticket numbers, titles, and customers before importing</li>
+              </ul>
+              <a class="link-arrow" href="https://github.com/tol8901/shiftline/wiki/Usage-Examples" target="_blank" rel="noopener noreferrer">Read full Usage Examples in the Wiki →</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="backup" role="tabpanel">
+          <div class="panel-grid">
+            <div class="media-frame">
+              <img src="./assets/usage-backup-and-restore.gif" alt="Animated walkthrough of Shiftline opt-in local encrypted and unencrypted backup options" width="880" height="552" loading="lazy">
+            </div>
+            <div class="panel-copy">
+              <h3>Portable Local Backup &amp; Restore</h3>
+              <p>Disabled (<code>Off</code>) by default. When enabled, export or schedule local backups in <strong>Encrypted (<code>.slbak</code>)</strong> mode (safe for OneDrive, Dropbox, iCloud, or USB drives) or plain <strong>Unencrypted (<code>.json</code>)</strong> with an explicit plaintext warning.</p>
+              <ul>
+                <li>Pure-Rust Argon2id + XChaCha20-Poly1305 authenticated encryption</li>
+                <li>Zero customer or ticket metadata leaked in filenames or headers</li>
+                <li>100% portable across Windows, macOS, and Linux</li>
+              </ul>
+              <a class="link-arrow" href="https://github.com/tol8901/shiftline/wiki/Backup-and-Restore" target="_blank" rel="noopener noreferrer">Read Backup &amp; Restore Guide →</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="handover" role="tabpanel">
+          <div class="panel-grid">
+            <div class="media-frame">
+              <img src="./assets/usage-handover-modal.png" alt="Shiftline Shift Handover modal showing editable plain-text customer-grouped summary" width="1244" height="722" loading="lazy">
+            </div>
+            <div class="panel-copy">
+              <h3>One-Click Shift Handover</h3>
+              <p>Press <kbd>H</kbd> at the end of your shift to generate a concise, customer-grouped plain-text handover summary showing statuses and next actions.</p>
+              <ul>
+                <li>Excludes Monitoring tickets and private Notes by default</li>
+                <li>Editable directly inside the modal before copying</li>
+                <li>Zero formatting clutter — pastes cleanly into Teams, Slack, or email</li>
+              </ul>
+              <a class="link-arrow" href="https://github.com/tol8901/shiftline/wiki/Keyboard-Shortcuts" target="_blank" rel="noopener noreferrer">View all Keyboard Shortcuts →</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="settings" role="tabpanel">
+          <div class="panel-grid">
+            <div class="media-frame">
+              <img src="./assets/usage-settings-modal.png" alt="Shiftline Settings modal showing shift start time, theme, custom regex pattern tester, and local data controls" width="1244" height="722" loading="lazy">
+            </div>
+            <div class="panel-copy">
+              <h3>Tailored to Your Shift &amp; PSA</h3>
+              <p>Configure your usual shift start time, Dark/Light/System theme, customer sort order, optional completion chime, and custom regex rules for unique ticket IDs.</p>
+              <ul>
+                <li>Built-in live regex tester using named <code>(?&lt;number&gt;...)</code> groups</li>
+                <li>Automatic local shift-start crash-recovery snapshots (last 10 kept)</li>
+                <li>Manual browser-only update check — never phones home</li>
+              </ul>
+              <a class="link-arrow" href="https://github.com/tol8901/shiftline/wiki/Getting-Started" target="_blank" rel="noopener noreferrer">Read Getting Started Guide →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security & IT Approval -->
+    <section id="security" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Designed to Pass Corporate IT &amp; Security Review</h2>
+          <p>Transparent, verifiable, and strictly offline — built for managed MSP endpoints.</p>
+        </div>
+        <div class="trust-grid">
+          <div class="trust-box">
+            <h3>Runtime Security Perimeter</h3>
+            <ul>
+              <li><strong>Zero outbound traffic:</strong> Enforced via <code>connect-src 'none'</code> CSP, native Rust navigation lock, and least-privilege <code>core:default</code> Tauri permissions.</li>
+              <li><strong>Symlink-safe atomic I/O:</strong> Temp-file creation with <code>create_new</code>, target symlink rejection, and <code>0600</code> Unix file permissions.</li>
+              <li><strong>No admin rights needed:</strong> Installs per-user on Windows 11 with zero services, drivers, or <code>HKLM</code> writes.</li>
+            </ul>
+          </div>
+          <div class="trust-box">
+            <h3>Continuous Supply-Chain Assurance</h3>
+            <ul>
+              <li><strong>SonarQube Cloud:</strong> Blocking pre-release Quality Gate — Security, Reliability &amp; Maintainability Rating <strong>A</strong> (<code>0</code> open issues).</li>
+              <li><strong>RustSec &amp; Clippy:</strong> Automated <code>cargo audit</code>, <code>cargo clippy -D warnings</code>, and cross-platform tests before every release.</li>
+              <li><strong>SLSA Build Provenance:</strong> Every release binary includes GitHub Artifact Attestations and <code>SHA256SUMS</code>.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="trust-links">
+          <a class="btn btn-secondary" href="https://github.com/tol8901/shiftline/blob/main/docs/IT-SECURITY-SHEET.md" target="_blank" rel="noopener noreferrer">IT Security Review Fact Sheet</a>
+          <a class="btn btn-secondary" href="https://github.com/tol8901/shiftline/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+          <a class="btn btn-secondary" href="https://github.com/tol8901/shiftline/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a>
+          <a class="btn btn-secondary" href="https://sonarcloud.io/summary/new_code?id=tol8901_shiftline" target="_blank" rel="noopener noreferrer">Live SonarCloud Dashboard</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download Section -->
+    <section id="download" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Download Shiftline v0.5.1</h2>
+          <p>Free forever under the MIT License. Upgrading over an existing install preserves all local ticket data.</p>
+        </div>
+        <div class="download-grid">
+          <div class="dl-card">
+            <h3>Windows 11 (x64)</h3>
+            <p>Per-user NSIS installer (no admin rights required) or standalone portable executable.</p>
+            <div class="dl-actions">
+              <a class="btn btn-primary" href="https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.5.1_x64-setup.exe">Download Installer (.exe)</a>
+              <a class="btn btn-ghost btn-sm" href="https://github.com/tol8901/shiftline/releases/latest/download/shiftline.exe">Portable shiftline.exe</a>
+            </div>
+          </div>
+          <div class="dl-card">
+            <h3>macOS (Universal)</h3>
+            <p>macOS 12+ Universal DMG for Apple Silicon and Intel. Drag <code>Shiftline.app</code> to Applications.</p>
+            <div class="dl-actions">
+              <a class="btn btn-primary" href="https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.5.1_universal.dmg">Download macOS (.dmg)</a>
+            </div>
+          </div>
+          <div class="dl-card">
+            <h3>Ubuntu / Debian</h3>
+            <p>Ubuntu 22.04 / 24.04 LTS &amp; Debian 12+ package. Install with <code>sudo apt install ./Shiftline_*.deb</code>.</p>
+            <div class="dl-actions">
+              <a class="btn btn-primary" href="https://github.com/tol8901/shiftline/releases/latest/download/Shiftline_0.5.1_amd64.deb">Download Linux (.deb)</a>
+            </div>
+          </div>
+          <div class="dl-card">
+            <h3>RHEL / Fedora</h3>
+            <p>RHEL 10, Rocky 10, Alma 10 &amp; Fedora 40+ (WebKitGTK 4.1). Install with <code>sudo dnf install ./Shiftline-*.rpm</code>.</p>
+            <div class="dl-actions">
+              <a class="btn btn-primary" href="https://github.com/tol8901/shiftline/releases/latest/download/Shiftline-0.5.1-1.x86_64.rpm">Download Linux (.rpm)</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="verify-box">
+          <h3>Verify Build Provenance &amp; Checksums</h3>
+          <p>Confirm any downloaded artifact was built by Shiftline's official GitHub Actions release workflow:</p>
+          <pre><code>gh attestation verify &lt;downloaded-file&gt; --repo tol8901/shiftline</code></pre>
+          <p class="verify-sub">
+            View all release files and <a href="https://github.com/tol8901/shiftline/releases/latest/download/SHA256SUMS" target="_blank" rel="noopener noreferrer"><code>SHA256SUMS</code></a> on the
+            <a href="https://github.com/tol8901/shiftline/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases page</a>.
+            <em>Note: Windows and macOS binaries are currently unsigned while open-source code signing (SignPath Foundation) is under review.</em>
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Shiftline</strong> · Distributed under the <a href="https://github.com/tol8901/shiftline/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a> · Copyright (c) 2026 tol8901
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/tol8901/shiftline" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/tol8901/shiftline/wiki" target="_blank" rel="noopener noreferrer">Wiki</a>
+        <a href="https://github.com/tol8901/shiftline/discussions" target="_blank" rel="noopener noreferrer">Discussions</a>
+        <a href="https://github.com/tol8901/shiftline/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy</a>
+        <a href="https://github.com/tol8901/shiftline/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Pure local UI interactions (zero cookies, zero analytics, zero network calls)
+    (function () {
+      const root = document.documentElement;
+      const heroImg = document.getElementById('hero-img');
+      const toggle = document.getElementById('theme-toggle');
+
+      function applyHeroForTheme(theme) {
+        if (!heroImg) return;
+        const darkSrc = './assets/shiftline-dark.png';
+        const lightSrc = './assets/shiftline-light.png';
+        const picture = heroImg.closest('picture');
+        const source = picture ? picture.querySelector('source') : null;
+        if (theme === 'light') {
+          if (source) source.media = 'all';
+          heroImg.src = lightSrc;
+        } else if (theme === 'dark') {
+          if (source) source.media = 'not all';
+          heroImg.src = darkSrc;
+        }
+      }
+
+      if (toggle) {
+        toggle.addEventListener('click', function () {
+          const isDark = root.getAttribute('data-theme') === 'dark' ||
+            (!root.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          const next = isDark ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          applyHeroForTheme(next);
+        });
+      }
+
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const panels = document.querySelectorAll('.tab-panel');
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-tab');
+          tabBtns.forEach(function (b) {
+            const active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', String(active));
+          });
+          panels.forEach(function (p) {
+            p.classList.toggle('active', p.getAttribute('data-panel') === target);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
